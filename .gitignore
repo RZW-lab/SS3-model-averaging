@@ -1,0 +1,10 @@
+/results/
+/rebuilt/
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+Thumbs.db
+*.log
+
