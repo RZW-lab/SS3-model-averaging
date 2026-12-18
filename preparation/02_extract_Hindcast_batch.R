@@ -2,8 +2,8 @@
 library(r4ss)
 root <- Sys.getenv("SS3_ROOT", "SS3_runs")
 replacement <- Sys.getenv("SS3_REPLACEMENT", "S2sens_114/Scenario2")
-output <- Sys.getenv("SS3_OUTPUT", "Data")
-scale_file <- Sys.getenv("SS3_SCALES", "MASE_scales.csv")
+output <- file.path("rebuilt", "data")
+scale_file <- file.path("preparation", "MASE_scales.csv")
 scales <- data.table::fread(scale_file, data.table = FALSE)
 scales <- subset(scales, rule %in% c("Hyndman_Koehler_training", "Manuscript"))
 workers <- as.integer(Sys.getenv("SS3_WORKERS", "4"))
@@ -125,7 +125,7 @@ weight_inputs <- function(Hindcast, i) {
   tr <- Hindcast$training
   if (scenario_id == "Scenario2" && sim_id == 48L) {
     cpue <- readRDS(file.path(folder, "CV_cpue_optimization.rds"))$mase_index_scales
-    age <- data.table::fread(file.path(jobs$source[i], "..", "MASE_scores.csv"))
+    age <- data.table::fread(file.path("preparation", "MASE_sim048.csv"))
     age_scale <- setNames(age$PNW_AGE_training_scale, age$Member)
     mae <- setNames(age$PNW_AGE_training * age$PNW_AGE_training_scale, age$Member)
   } else {

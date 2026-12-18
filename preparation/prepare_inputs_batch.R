@@ -1,8 +1,8 @@
 # 01 Set paths and years for the original simulations
 root <- Sys.getenv("SS3_ROOT", "SS3_runs")
 replacement <- Sys.getenv("SS3_REPLACEMENT", "S2sens_114/Scenario2")
-folder <- if (dir.exists("Inputs")) "Inputs" else "."
-workers <- 4L
+folder <- file.path("rebuilt", "data")
+workers <- as.integer(Sys.getenv("SS3_WORKERS", "4"))
 years <- 1950:2022
 ssb_years <- 1950:2023
 target <- data.frame(variable = rep(c("SSB", "F", "SSB/SSBMSY", "F/FMSY"), c(74, 73, 1, 1)),
@@ -64,6 +64,7 @@ for (scenario in unique(jobs$scenario)) {
   om <- read_truth(file.path(root, scenario))
   bm <- do.call(rbind, benchmark[jobs$scenario == scenario])
   stopifnot(nrow(bm) == 14900, !anyNA(bm), all(bm$LCI <= bm$median & bm$median <= bm$UCI))
-  write.csv(om, file.path(folder, paste0(scenario, "_OM.csv")), row.names = FALSE)
-  write.csv(bm, file.path(folder, paste0(scenario, "_BM.csv")), row.names = FALSE)
+  dir.create(file.path(folder, scenario), recursive = TRUE, showWarnings = FALSE)
+  write.csv(om, file.path(folder, scenario, "OM.csv"), row.names = FALSE)
+  write.csv(bm, file.path(folder, scenario, "BM.csv"), row.names = FALSE)
 }

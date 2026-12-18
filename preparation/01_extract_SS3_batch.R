@@ -1,8 +1,8 @@
 # 01 Paths and scenarios
 root <- Sys.getenv("SS3_ROOT", "SS3_runs")
 replacement <- Sys.getenv("SS3_REPLACEMENT", "S2sens_114/Scenario2")
-output <- Sys.getenv("SS3_OUTPUT", "Data")
-workers <- 4L
+output <- file.path("rebuilt", "data")
+workers <- as.integer(Sys.getenv("SS3_WORKERS", "4"))
 jobs <- expand.grid(sim = 1:100, scenario = paste0("Scenario", 1:3), stringsAsFactors = FALSE)
 jobs$source <- file.path(root, jobs$scenario)
 jobs$source[jobs$scenario == "Scenario2" & jobs$sim == 48] <- replacement
