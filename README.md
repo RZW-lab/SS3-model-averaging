@@ -2,9 +2,9 @@
 
 This repository reproduces the analysis of nine weighting methods across three simulation scenarios. Each scenario comprises 100 replicates with nine candidate Stock Synthesis (SS3) models per replicate. A benchmark model (BM) provides a tenth method for performance evaluation.
 
-[Annotated R guide](SS3_guide.html) · [Input data dictionary](data/README.md) · [Optional data extraction](preparation/README.md)
+**[View the annotated R guide online](https://rzw-lab.github.io/SS3-model-averaging/)** · [Input data dictionary](data/README.md) · [Optional data extraction](preparation/README.md)
 
-Open `SS3_guide.html` locally in a browser. The guide includes a downloadable R example, output from a single replicate, and performance comparisons across replicates.
+The guide presents a worked example in R, outputs for a single replicate and performance comparisons across replicates. For offline use, open `docs/index.html` in a browser.
 
 ## Reproduce the analysis
 
