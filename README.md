@@ -1,54 +1,68 @@
-# Model averaging in Stock Synthesis assessments
+# Comparing ensemble weighting methods for fisheries stock assessment under natural-mortality uncertainty
 
-This repository reproduces the analysis of nine weighting methods across three simulation scenarios. Each scenario comprises 100 replicates with nine candidate Stock Synthesis (SS3) models per replicate. A benchmark model (BM) provides a tenth method for performance evaluation.
+**[Read the annotated R guide](https://rzw-lab.github.io/SS3-model-averaging/)** · [Data dictionary](data/README.md) · [Input preparation](preparation/README.md)
 
-**[View the annotated R guide online](https://rzw-lab.github.io/SS3-model-averaging/)** · [Input data dictionary](data/README.md) · [Optional data extraction](preparation/README.md)
+We compare nine ensemble weighting schemes using a simulation based on the 2024 Atlantic yellowfin tuna (*Thunnus albacares*) assessment. The workflow starts from archived Stock Synthesis (SS3) estimates and conditional hindcasts.
 
-The guide presents a worked example in R, outputs for a single replicate and performance comparisons across replicates. For offline use, open `docs/index.html` in a browser.
+## Simulation design
+
+The operating model (OM) generates observations for four fleets over 1950–2022. Natural mortality (*M*) is constant across ages and years within each scenario. Beverton–Holt steepness (*h*) is 0.77 in all three OMs.
+
+| Scenario | OM *M* (yr⁻¹) | Position in the grid | Unfished recruitment (*R*₀) |
+| --- | ---: | --- | ---: |
+| 1 | 0.32 | Near the centre | 28,220 |
+| 2 | 0.22 | Near the lower bound | 28,495 |
+| 3 | 0.38 | Near the upper bound | 28,220 |
+
+Unfished recruitment is in model units. The 100 observation replicates within each scenario share one recruitment history and OM trajectory. The nine candidate estimation models cross *M* ∈ {0.2, 0.3, 0.4} yr⁻¹ with *h* ∈ {0.7, 0.8, 0.9}.
+
+The **benchmark model (BM)** is fitted separately to each replicate with *M* and *h* fixed at their OM values. It enters only the performance comparison, which evaluates the BM and nine weighted ensembles against the OM trajectory.
 
 ## Reproduce the analysis
 
-Clone or extract the repository to a writable directory. The analysis starts from archived SS3 estimates and hindcast predictions. It runs offline using packages distributed with R. The reference environment is 64-bit R 4.5.2 on Windows.
-
-From the project root, run
+Extract the [repository ZIP](https://github.com/RZW-lab/SS3-model-averaging/archive/refs/heads/main.zip) to a writable directory and run the following command from the project root.
 
 ```sh
 Rscript --vanilla run_all.R
 ```
 
-Alternatively, open `SS3-model-averaging.Rproj` in RStudio and run `source("run_all.R")`, or launch `run_windows.cmd` on Windows. The default is at most four workers. To run sequentially, set `Sys.setenv(MA_WORKERS = "1")` before sourcing the script.
+Alternatively, open `SS3-model-averaging.Rproj` in RStudio and run `source("run_all.R")`, or double-click `run_windows.cmd` on Windows. The guide is also available offline at `docs/index.html`.
 
-Each run replaces the corresponding files in `results/`. The input files in `data/` and the reference tables in `reference/` remain unchanged.
+The workflow uses packages distributed with R. A test run on Windows with 64-bit R 4.5.2 and four workers took about four minutes. This excludes simulation, SS3 fitting and input extraction. For serial execution in RStudio, set `Sys.setenv(MA_WORKERS = "1")` before sourcing the script.
 
-## Analysis
+## Weighting schemes
 
-| Script | Procedure |
+| Scheme in the CSV files | Weighting criterion |
 | --- | --- |
-| `R/01_check_inputs.R` | Verify 607 input files and match candidate identifiers across paired datasets. |
-| `R/03_weights.R` | Calculate EQW, AIC-Delta, AIC-L, PNW-B, PNW-F, PNW-CPUE, PNW-AGE, POW-CPUE and POW-AGE weights. |
-| `R/04_model_average.R` | Compute weighted point estimates and the 10th, 50th and 90th percentiles of each mixture distribution. |
-| `R/05_performance.R` | Compare estimates with operating model (OM) values and rank the nine methods and BM. |
-| `R/06_verify.R` | Align rows by identifier and compare 609 output tables with the archived results. |
+| EQW | Equal weights of 1/9 |
+| AIC-Delta (AIC-Δ) | Exponential weights based on differences in Akaike information criterion (AIC) |
+| AIC-L | Linearly rescaled AIC scores |
+| PNW-B, PNW-F | Inverse absolute Mohn’s ρ for SSB/SSB<sub>MSY</sub> and F/F<sub>MSY</sub>, respectively |
+| PNW-CPUE | Inverse mean absolute scaled error (MASE) across two catch-per-unit-effort indices |
+| PNW-AGE | Inverse MASE of mean catch age relative to each candidate’s full-data prediction |
+| POW-CPUE | MASE of the combined index predictions |
+| POW-AGE | Multinomial log loss of pooled age probabilities conditional on length |
 
-Both POW methods use BFGS with a softmax parameterization, a penalty coefficient of 0.1 and a maximum of 1,000 iterations. Each mixture targets 20,000 draws. Model-specific counts are rounded independently, with at least one draw per positive weight. The replicate index sets the random seed for each method.
+Predictive normalized weighting (PNW) scores candidates individually. Predictive optimized weighting (POW) estimates weights jointly with a quadratic penalty towards equal weights (λ = 0.1). Both POW schemes use BFGS with a maximum of 1,000 iterations. [Equations and worked examples](https://rzw-lab.github.io/SS3-model-averaging/#weights)
 
-Spawning stock biomass (SSB) spans 1950–2023. The biomass-based exploitation rate (F) spans 1950–2022. Terminal ratios refer to 2023 for SSB/SSBMSY and 2022 for F/FMSY.
+## Analysis and outputs
 
-## Outputs
+The supplied inputs include OM trajectories, BM estimates and intervals, retrospective scores, training scales and mean-age errors. Rebuilding these inputs requires the original study files. Each run replaces the corresponding outputs under `results/Scenario1/`, `results/Scenario2/` and `results/Scenario3/`.
 
-Each scenario has its own directory under `results/`. The following paths are relative to `results/Scenario1/`.
+| Script | Output or check | Manuscript figures |
+| --- | --- | --- |
+| [01_check_inputs.R](R/01_check_inputs.R) | 607 files and paired model identifiers | — |
+| [03_weights.R](R/03_weights.R) | 300 candidate weight tables in `weights/` | — |
+| [04_model_average.R](R/04_model_average.R) | 300 tables in `estimates/` with point estimates, medians, 80% intervals and draw counts | — |
+| [05_performance.R](R/05_performance.R) | `*_RE.csv` — relative errors | 2, 4 |
+| | `*_metrics.csv` — accuracy, bias, coverage and relative interval width | 3, 5, 6 |
+| | `*_IPS.csv` — integrated ranks and scores | 7 |
+| [06_verify.R](R/06_verify.R) | 609 tables compared with `reference/` by row identifiers | — |
 
-| File | Contents |
-| --- | --- |
-| `weights/Scenario1_sim001_weights.csv` | Candidate weights for one replicate |
-| `estimates/Scenario1_sim001_estimates.csv` | Point estimates, medians, central 80% intervals and draw counts |
-| `Scenario1_RE.csv` | Relative errors of point estimates and medians by replicate, method, variable and year |
-| `Scenario1_metrics.csv` | Accuracy, bias, interval coverage, relative interval width and ranks for four quantities |
-| `Scenario1_IPS.csv` | Integrated performance ranks (IPR) and scores (IPS) |
+Spawning stock biomass (SSB) spans 1950–2023. The annual biomass-based exploitation rate (*F*) spans 1950–2022. Terminal ratios use SSB in 2023 and *F* in 2022 relative to their maximum sustainable yield (MSY) reference points.
 
-For each quantity, methods are ranked by mean absolute relative error, absolute mean relative error and absolute deviation from 80% coverage. The primary analysis uses mixture medians. The IPR averages the twelve ranks, with ties assigned their mean rank. Higher IPS values indicate better relative performance, with `IPS = 100 × (10 − IPR) / 9`.
+The primary analysis uses mixture medians. For each quantity, the ten procedures are ranked by mean absolute relative error, absolute mean relative error and absolute deviation from 80% coverage. The integrated performance rank (IPR) averages these three ranks across four quantities, with average ranks for ties. Higher scores indicate better relative performance (`IPS = 100 × (10 − IPR) / 9`).
 
 ## Verification
 
-The final step compares each numeric entry using `abs(new - reference) / max(1, abs(reference))` with a tolerance of `1e-10`. A successful run reports `All tables passed.` and zero mismatches in all 609 rows of `results/verification.csv`. If discrepancies occur, check the R version and numerical libraries before interpreting differences.
-
+A successful run reports `All tables passed.` and zero mismatches in all 609 rows of `results/verification.csv`. The tolerance for `abs(new - reference) / max(1, abs(reference))` is `1e-10`. Numerical differences can arise across R versions and numerical libraries.
