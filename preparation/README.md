@@ -1,14 +1,14 @@
 # Optional extraction from original SS3 runs
 
-Skip this directory to reproduce the paper from the bundled analytical inputs. The default workflow needs only R. These scripts are provided for researchers with access to the original fitted SS3 runs. They do not simulate new data or fit the full models again.
+These scripts extract analytical inputs from previously fitted SS3 models. The main analysis uses the supplied inputs and runs independently of this step.
 
 ## Requirements
 
-Use Windows, the study's SS3 executable, R with r4ss and data.table, and the original study directories. Tested with R 4.5.2 and r4ss 1.51.0. Do not pass an untrusted executable.
+Extraction requires Windows, the original study directories, the study’s SS3 executable, R, `r4ss` and `data.table`. The reference environment uses R 4.5.2 and r4ss 1.51.0.
 
 - `SS3_ROOT` contains Scenario1, Scenario2 and Scenario3. Each has `ensemble`, `hindcast_SS`, `hindcast_Age`, `hindcast_kell`, `TruespecFolder`, `Data_truespec`, `Data` and `CodeBase/SS.exe`.
-- `SS3_REPLACEMENT` points to the separate Scenario2 replacement tree, with its outputs filed under sim48. The extraction checks that the data file matches simulation 114.
-- The Data trees include Stock.Rdata, historical retrospective scores, CAAL_pred_obs.rds, hindage_origin.csv and the replacement CPUE scores. Data_truespec contains the archived benchmark summaries. The selected historical scale and age-score inputs are included here in `MASE_scales.csv` and `MASE_sim048.csv`.
+- `SS3_REPLACEMENT` specifies the supplementary run directory.
+- The Data directories contain Stock.Rdata, retrospective scores, CAAL_pred_obs.rds, hindage_origin.csv and CPUE scores. Data_truespec contains benchmark summaries. Training scales and age scores are supplied in `MASE_scales.csv` and `MASE_sim048.csv`.
 
 ## Run from the repository root
 
@@ -16,7 +16,7 @@ Set the two paths for your system. The paths below are examples.
 
 ```r
 Sys.setenv(SS3_ROOT = "D:/study/SS3_runs",
-           SS3_REPLACEMENT = "D:/study/S2sens_114/Scenario2",
+           SS3_REPLACEMENT = "D:/study/supplementary/Scenario2",
            SS3_WORKERS = "4")
 source("preparation/rebuild_inputs.R")
 ```

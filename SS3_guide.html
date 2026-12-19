@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model averaging in Stock Synthesis assessments | Annotated R guide</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#172f3b;--green:#086963;--rule:#dce5e6;--muted:#4c636c;--orange:#a74c28;--mono:Consolas,"Liberation Mono",monospace;--serif:Georgia,"Times New Roman",serif;scroll-padding-top:25px}
+body{margin:0;color:var(--ink);font:16px/1.7 "Segoe UI",Arial,sans-serif;background:white}
+#layout{display:grid;grid-template-columns:240px minmax(0,810px);gap:clamp(44px,6vw,100px);max-width:1250px;padding:0 4%;margin:auto;justify-content:center}
+aside{height:100vh;position:sticky;top:0;padding:54px 24px 36px 0;overflow:auto;border-right:1px solid var(--rule)}
+main{min-width:0;padding:59px 0 78px}
+a{color:var(--green);text-underline-offset:4px} a:hover{color:var(--orange)}
+mark{background:none;color:var(--orange);font-weight:bold}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);font:600 22px var(--serif)}
+.kicker,aside h4,.codehead,.outputhead,figcaption b{font-size:11.5px;letter-spacing:1.65px;line-height:1.6;text-transform:uppercase;font-weight:700;color:var(--green)}
+aside h4{margin:46px 0 15px;color:var(--muted)}
+nav a{display:flex;align-items:baseline;gap:12px;color:var(--muted);font-size:14px;line-height:1.4;text-decoration:none;padding:10px 5px 10px 11px;border-left:2px solid var(--rule)}
+nav a.on{font-weight:600;color:var(--green);background:#eff7f5;border-color:var(--green)}
+nav small{font:12px var(--mono);color:var(--green)}
+.tools{border-top:1px solid var(--rule);margin-top:30px;padding-top:18px;display:grid;gap:7px}
+.tools a,.tools button,#menu{font-size:14px;display:flex;align-items:center;gap:10px;text-decoration:none;padding:4px 0;text-align:left}
+.tools svg{height:17px;width:17px;stroke:currentColor;fill:none;stroke-width:1.65}
+button,select{cursor:pointer;font:inherit;color:var(--green);border:none;background:none;padding:0}
+button:hover{color:var(--orange)}
+select{background:white;border:1px solid #9db8b6;border-radius:4px;padding:6px 10px;font-size:14px;font-weight:600}
+#menu{display:none}
+h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.025em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(40px,4.15vw,57px);margin:16px 0 20px}
+h2{font-size:clamp(30px,3.2vw,38px);margin:0 0 22px;display:flex;gap:15px}
+h2 span{color:var(--green);font-size:.72em;align-self:baseline;font-style:italic}
+h3{font-size:25px;margin:34px 0 12px}
+p{margin:12px 0 18px}
+.lede{font:20px/1.6 var(--serif);color:var(--muted);margin-bottom:25px}
+.actions{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600}
+.primary{background:var(--green);color:white;text-decoration:none;padding:10px 18px;border-radius:5px}
+.primary:hover{background:#124744;color:white}
+section{margin-top:44px;border-top:1px solid var(--rule);padding-top:37px}
+.note{border-left:3px solid #bf6b44;background:#fcf7f1;padding:13px 18px;font-size:15px;margin:23px 0}
+code,pre{font-family:var(--mono);font-variant-ligatures:none}
+:not(pre)>code{color:#075e5b;background:#f0f5f4;font-size:.91em;overflow-wrap:anywhere;padding:1px 4px;border-radius:3px}
+.block{border:1px solid var(--rule);border-radius:6px;background:#f6f8f9;overflow:hidden;margin:20px 0 24px}
+.codehead{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:8px 16px;color:var(--muted);letter-spacing:1px}
+.codehead button{font-size:13px;font-weight:600;text-transform:none;letter-spacing:normal;min-width:54px}
+pre{font-size:14px;line-height:1.58;overflow:auto;tab-size:2;margin:0;padding:15px 17px;color:#1b3340}
+pre.out{background:white;padding-top:7px;font-size:13.5px;color:#23464b}
+.outputhead{background:white;border-top:1px solid var(--rule);padding:12px 17px 0}
+.cm{color:#486c69;font-style:italic}.num{color:#6645a1}.kw{color:#8c4135;font-weight:bold}.str{color:#09664c}.fun{color:#115a9a}.op{color:#984126}
+details{margin:16px 0;border:1px solid #b8d0ce;border-radius:6px}
+details .block{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0 0 6px 6px}
+details pre:not(.out){max-height:62vh}
+summary{font-weight:600;font-size:15px;cursor:pointer;color:var(--green);padding:12px 15px}
+summary:hover{background:#eff7f5}
+table{border-collapse:collapse;width:100%;font-size:14.5px;text-align:left;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:10px 11px;vertical-align:top}
+th{background:#edf4f3;color:#214e51;white-space:nowrap}
+tbody tr:hover{background:#f7faf9}
+.tbl{margin:18px 0;overflow:auto}
+.formula{background:#f4f8f8;text-align:center;font:italic 19px/1.6 var(--serif);padding:12px 6px;margin:20px 0;color:#1a5051}
+figure{margin:23px 0;border-top:1px solid #99b2b5;padding:18px 0 10px;border-bottom:1px solid #99b2b5}
+.fighead,.legend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.fighead{margin-bottom:16px}
+.fighead strong{font:600 19px var(--serif)}
+.legend{justify-content:flex-start;font-size:13px;color:var(--muted);gap:15px}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{display:inline-block;width:21px;border-top:3px solid var(--green)}
+.legend .om{border-top:2px dashed var(--orange)}.legend .band{border:0;height:11px;background:#cce8e6}
+figcaption{font-size:14px;color:var(--muted);margin:12px 0 5px}figcaption b{margin-right:6px}
+#chart svg{display:block;width:100%;touch-action:pan-y}
+#readout{font:14px/1.6 var(--mono);background:#f1f6f6;padding:9px;text-align:center}
+#bars{display:grid;gap:6px}
+.wrow{display:grid;grid-template-columns:100px 1fr 65px;align-items:center;gap:12px;font:14px/1.5 var(--mono)}
+.track{background:#edf2f3;height:12px}.fill{background:#27837e;height:100%}
+.wrow span:last-child{text-align:right}
+#rank td:not(:first-child),#rank th:not(:first-child){text-align:right}
+#rank .hi{background:#e9f5f2;color:#075750;font-weight:650}
+footer{border-top:1px solid var(--rule);margin-top:46px;padding:18px 0;font-size:14px;color:var(--muted)}
+#progress{height:3px;position:fixed;top:0;left:0;background:var(--green);z-index:5}
+@media(max-width:930px){
+:root{scroll-padding-top:74px}
+#layout{display:block;padding:0 max(5vw,16px)}
+aside{height:auto;z-index:4;border-right:0;border-bottom:1px solid var(--rule);background:white;padding:11px 0;max-height:90vh}
+aside .brand{font-size:19px}.brand svg{width:42px;height:32px}
+#menu{display:block;float:right;font-weight:bold}
+aside h4,aside nav,aside .tools{display:none}
+aside.expanded nav,aside.expanded .tools{display:grid;margin:12px 0 0;gap:0}
+main{padding:32px 0}h1{font-size:clamp(34px,6vw,47px)}.lede{font-size:18px}
+section{margin-top:34px;padding-top:26px}
+pre{font-size:13px;padding:13px}th,td{padding:8px;font-size:14px}
+}
+@media print{
+@page{margin:17mm}
+#layout{display:block;padding:0}aside,#progress,button,.actions{display:none!important}main{padding:0}
+body{font-size:10.5pt;line-height:1.45}h1{font-size:29pt}h2{font-size:21pt}h3{font-size:15pt}
+h1,h2,h3,.fighead,.codehead,.outputhead,summary{break-after:avoid}figure,tr,.note,.formula{break-inside:avoid}
+pre,pre.out,details pre:not(.out){max-height:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:8.3pt;overflow:visible}
+.block,.tbl,details{overflow:visible}table,td,th{font-size:9pt}
+*{print-color-adjust:exact}section{margin-top:23px;padding-top:21px}
+}
+</style></head>
+<body id="top"><div id="progress"></div><div id="layout">
+<aside><button id="menu" aria-expanded="false" aria-controls="toc">Contents ☰</button>
+<a class="brand" href="#top"><svg viewBox="0 0 55 40" width="53" height="39" aria-hidden="true">
+<path d="M1 33 C11 33 12 4 23 4 S34 33 48 33" fill="#d8efea" stroke="#086963" stroke-width="2"/>
+<path d="M5 33 C19 33 21 12 33 12 S43 33 54 33" fill="none" stroke="#b45930" stroke-width="2"/>
+<path d="M1 34 H54" stroke="#172f3b" stroke-width="1.5"/></svg>SS3 analysis</a>
+<h4>Contents</h4><nav id="toc"><a href="#start"><small>01</small>Getting started</a><a href="#inputs"><small>02</small>Analytical inputs</a><a href="#weights"><small>03</small>Model weights</a><a href="#average"><small>04</small>Model averaging</a><a href="#evaluate"><small>05</small>Performance</a><a href="#replicate"><small>06</small>Full reproduction</a></nav>
+<div class="tools">
+<a href="https://github.com/RZW-lab/SS3-model-averaging"><svg viewBox="0 0 20 20"><path d="M11 3h6v6M17 3 8 12M8 4H3v13h13v-5"/></svg>GitHub repository</a>
+<button id="print"><svg viewBox="0 0 20 20"><path d="M5 7V2h10v5M5 14H2V7h16v7h-3M5 11h10v7H5Z"/></svg>Print or save PDF</button>
+</div></aside>
+<main><header><div class="kicker">Stock Synthesis &nbsp; / &nbsp; Annotated R guide</div>
+<h1>Model averaging in Stock&nbsp;Synthesis assessments</h1>
+<p class="lede">Follow one simulation from nine fitted models to a biomass estimate and its uncertainty interval. Then compare weighting methods across 100 replicates.</p>
+<div class="actions"><button class="primary" id="download">Download R example &nbsp; ↓</button><a href="#replicate">Run all 300 replicates →</a></div></header>
+<section id="start"><h2><span>01</span>Getting started</h2>
+<p>Download the <a href="https://github.com/RZW-lab/SS3-model-averaging/archive/refs/heads/main.zip">repository</a>, extract it and open <code>SS3-model-averaging.Rproj</code> in RStudio. The example uses packages distributed with R. The reported values were obtained with R 4.5.2 on Windows.</p>
+<p>Run the downloaded script from the project root, or execute the blocks in sections 1–5 in order, including the expandable function definitions. The example writes to a temporary directory. Section 6 runs the full analysis separately.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 01 · Select Scenario 1, replicate 1</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Set up one replicate in a temporary output directory</span>
+<span class="fun">stopifnot</span>(<span class="fun">file.exists</span>(<span class="str">&quot;SS3-model-averaging.Rproj&quot;</span>), <span class="fun">dir.exists</span>(<span class="str">&quot;data&quot;</span>))
+scenario <span class="op">&lt;-</span> <span class="str">&quot;Scenario1&quot;</span>
+sim <span class="op">&lt;-</span> <span class="num">1L</span>
+data_dir <span class="op">&lt;-</span> <span class="str">&quot;data&quot;</span>
+out_dir <span class="op">&lt;-</span> <span class="fun">tempfile</span>(<span class="str">&quot;ss3-example-&quot;</span>)
+<span class="fun">dir.create</span>(out_dir)
+<span class="fun">RNGkind</span>(<span class="str">&quot;Mersenne-Twister&quot;</span>, <span class="str">&quot;Inversion&quot;</span>, <span class="str">&quot;Rejection&quot;</span>)
+id <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;%s_sim%03d&quot;</span>, scenario, sim)
+file_id <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;sim%03d.RData&quot;</span>, sim)
+ref_dir <span class="op">&lt;-</span> <span class="fun">file.path</span>(<span class="str">&quot;reference&quot;</span>, scenario)
+om <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;OM.csv&quot;</span>))</code></pre></div>
+<p>The inputs are paired by scenario and replicate. Changing <code>scenario</code> or <code>sim</code> selects a different pair. The figures and printed outputs in this guide show the archived example.</p>
+</section>
+<section id="inputs"><h2><span>02</span>Analytical inputs</h2>
+<p>Each replicate crosses three levels of natural mortality (<i>M</i> = 0.2, 0.3, 0.4) with three levels of steepness (<i>h</i> = 0.7, 0.8, 0.9). Match records by the full model identifier before combining the two lists.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 02 · Inspect the two RData objects</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Read the paired inputs and check the model identifiers</span>
+<span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;SS3&quot;</span>, file_id))
+<span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;Hindcast&quot;</span>, file_id))
+models <span class="op">&lt;-</span> SS3$model_info$model
+<span class="fun">stopifnot</span>(<span class="fun">length</span>(models) <span class="op">==</span> <span class="num">9L</span>, !<span class="fun">anyDuplicated</span>(models),
+          <span class="fun">setequal</span>(models, Hindcast$retro$model))
+<span class="fun">print</span>(<span class="fun">sapply</span>(SS3, nrow))
+<span class="fun">print</span>(<span class="fun">sapply</span>(Hindcast, nrow))</code></pre><div class="outputhead">Output</div><pre class="out">   model_info       likelihood       timeseries reference_points      correlation
+               9                9              666                9              657
+    retro hind_cpue  hind_age hind_CAAL  training
+       90       360       180      7425        11</pre></div>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Role in the analysis</th></tr></thead><tbody><tr><td><code>SS3$model_info</code><br><code>SS3$likelihood</code></td><td>Model identifiers, parameter counts and negative log likelihoods (NLL) for the Akaike information criterion (AIC).</td></tr><tr><td><code>SS3$timeseries</code><br><code>SS3$reference_points</code><br><code>SS3$correlation</code></td><td>Annual estimates, reference points, standard deviations and correlations for uncertainty propagation.</td></tr><tr><td><code>Hindcast$retro</code></td><td>Ten retrospective peels per model and the archived Mohn’s ρ values.</td></tr><tr><td><code>Hindcast$hind_cpue</code><br><code>Hindcast$hind_age</code><br><code>Hindcast$hind_CAAL</code></td><td>Catch per unit effort (CPUE), mean catch age and age composition conditional on length (CAAL).</td></tr><tr><td><code>Hindcast$training</code></td><td>Fleet-specific CPUE scales, model-specific age scales and one-step mean absolute errors in age.</td></tr><tr><td><code>OM.csv</code> and <code>BM.csv</code></td><td>Operating model (OM) truth for each quantity and year, and benchmark model (BM) estimates for each replicate.</td></tr></tbody></table></div>
+<p>Spawning stock biomass (SSB) covers 1950–2023. The biomass-based exploitation rate, denoted by <i>F</i>, ends in 2022. The missing 2023 values for <i>F</i> are therefore expected. The 74 SSB years, 73 <i>F</i> years and two terminal ratios give 149 estimates per method.</p>
+</section>
+<section id="weights"><h2><span>03</span>Model weights</h2>
+<h3>3.1 &nbsp; Equal and AIC weights</h3>
+<p>Equal weighting (EQW) assigns 1/9 to each candidate. For each model, compute AIC = 2(NLL + <i>k</i>), where <i>k</i> is the number of estimated parameters. Subtract the smallest AIC to obtain Δ. Both AIC methods normalize their scores to sum to one.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 03 · Compare the three lowest AIC values</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Recalculate the two AIC weight vectors</span>
+normalize <span class="op">&lt;-</span> <span class="kw">function</span>(x) x / <span class="fun">sum</span>(x)
+nll <span class="op">&lt;-</span> SS3$likelihood$NLL[<span class="fun">match</span>(models, SS3$likelihood$model)]
+aic <span class="op">&lt;-</span> <span class="num">2</span> * (nll + SS3$model_info$npar)
+delta <span class="op">&lt;-</span> aic - <span class="fun">min</span>(aic)
+eqw <span class="op">&lt;-</span> <span class="fun">rep</span>(<span class="num">1</span> / <span class="fun">length</span>(models), <span class="fun">length</span>(models))
+ad <span class="op">&lt;-</span> <span class="fun">normalize</span>(<span class="fun">exp</span>(-delta / <span class="num">2</span>))
+al <span class="op">&lt;-</span> <span class="kw">if</span> (<span class="fun">max</span>(delta) <span class="op">==</span> <span class="num">0</span>) eqw <span class="kw">else</span> <span class="fun">normalize</span>(<span class="num">1</span> - <span class="num">0.75</span> * delta / <span class="fun">max</span>(delta))
+i <span class="op">&lt;-</span> <span class="fun">order</span>(delta)[<span class="num">1</span>:<span class="num">3</span>]
+<span class="fun">print</span>(<span class="fun">data.frame</span>(model = models[i], delta = <span class="fun">round</span>(delta[i], <span class="num">3</span>),
+                 AIC_Delta = <span class="fun">round</span>(ad[i], <span class="num">5</span>), AIC_L = <span class="fun">round</span>(al[i], <span class="num">5</span>)))</code></pre><div class="outputhead">Output</div><pre class="out">          model delta AIC_Delta   AIC_L
+1 sim1_M0.4H0.7  0.00   0.77306 0.19541
+2 sim1_M0.3H0.7  2.66   0.20446 0.17647
+3 sim1_M0.3H0.8  8.62   0.01038 0.13403</pre></div>
+<p>For <i>M</i> = 0.4 and <i>h</i> = 0.7, AIC-Delta assigns 77.31% of the total weight. AIC-L assigns 19.54% to the same model. Its linear transformation gives the least supported candidate one quarter of the best candidate’s unnormalized score. If all AIC values coincide, AIC-L assigns equal weights.</p>
+<h3>3.2 &nbsp; Retrospective and predictive weights</h3>
+<p>PNW-B and PNW-F use the reciprocals of the absolute retrospective biases for biomass and exploitation rate. Retain one signed ρ per model before taking its absolute value. For the predictive methods, smaller mean absolute scaled errors (MASE) receive greater weight.</p>
+<p>PNW-CPUE averages scaled one-step errors over two fleets and ten years (2013–2022). Each fleet’s scale is the mean absolute annual change through 2012. PNW-AGE uses the archived ten-year mean absolute error in mean catch age and the corresponding model-specific scale.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 04 · Identify the largest weight under each PNW method</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Compare retrospective bias and one-step prediction errors</span>
+rr <span class="op">&lt;-</span> <span class="fun">unique</span>(Hindcast$retro[<span class="fun">c</span>(<span class="str">&quot;model&quot;</span>, <span class="str">&quot;rho_B_used&quot;</span>, <span class="str">&quot;rho_F_used&quot;</span>)])
+rr <span class="op">&lt;-</span> rr[<span class="fun">match</span>(models, rr$model), ]
+tr <span class="op">&lt;-</span> Hindcast$training
+age <span class="op">&lt;-</span> tr[<span class="fun">match</span>(models, tr$model), ]
+cp <span class="op">&lt;-</span> <span class="fun">subset</span>(Hindcast$hind_cpue, horizon <span class="op">==</span> <span class="num">1</span>)
+cp <span class="op">&lt;-</span> cp[<span class="fun">order</span>(<span class="fun">match</span>(cp$model, models), cp$fleet, cp$year), ]
+key <span class="op">&lt;-</span> cp[cp$model <span class="op">==</span> models[<span class="num">1</span>], ]
+scale_cp <span class="op">&lt;-</span> tr$scale[<span class="fun">match</span>(key$fleet, tr$fleet)]
+pred <span class="op">&lt;-</span> <span class="fun">matrix</span>(cp$pred, ncol = <span class="fun">length</span>(models))
+mase <span class="op">&lt;-</span> <span class="fun">colMeans</span>(<span class="fun">abs</span>(pred - key$obs) / scale_cp)
+pnw <span class="op">&lt;-</span> <span class="fun">cbind</span>(B = <span class="fun">normalize</span>(<span class="num">1</span> / <span class="fun">abs</span>(rr$rho_B_used)),
+             F = <span class="fun">normalize</span>(<span class="num">1</span> / <span class="fun">abs</span>(rr$rho_F_used)),
+             CPUE = <span class="fun">normalize</span>(<span class="num">1</span> / mase),
+             AGE = <span class="fun">normalize</span>(age$scale / age$age_mae_10y_h1))
+<span class="fun">print</span>(<span class="fun">setNames</span>(models[<span class="fun">apply</span>(pnw, <span class="num">2</span>, which.max)], <span class="fun">colnames</span>(pnw)))</code></pre><div class="outputhead">Output</div><pre class="out">              B               F            CPUE             AGE
+&quot;sim1_M0.4H0.7&quot; &quot;sim1_M0.4H0.7&quot; &quot;sim1_M0.3H0.9&quot; &quot;sim1_M0.4H0.8&quot;</pre></div>
+<h3>3.3 &nbsp; Optimizing a combined prediction</h3>
+<p>POW-CPUE first combines the nine CPUE predictions and then evaluates the scaled absolute error. POW-AGE combines the predicted probabilities of ages 0–10 within each year and length class, then evaluates the negative log likelihood using observed age counts.</p>
+<div class="formula">J(w) = L(w) / max[L(u), 10<sup>−8</sup>] + 0.1 ∑<sub>i</sub> (w<sub>i</sub> − u<sub>i</sub>)² / (1 − 1/9)</div>
+<p>Here <i>L</i> is the method-specific loss and <i>u</i> is the equal-weight vector. The penalty limits departures from equal weights. A softmax transformation maps eight free parameters and one fixed zero to nine weights. Both methods use BFGS with a maximum of 1,000 iterations.</p>
+<details><summary>05 · Define model_weights() and the POW objective</summary><div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 05 · R/03_weights.R</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># 01 Set the input folders and weighting parameters</span>
+scenarios <span class="op">&lt;-</span> <span class="fun">paste0</span>(<span class="str">&quot;Scenario&quot;</span>, <span class="num">1</span>:<span class="num">3</span>)
+lambda <span class="op">&lt;-</span> <span class="num">0.1</span>
+normalize <span class="op">&lt;-</span> <span class="kw">function</span>(x) x / <span class="fun">sum</span>(x)
+
+model_weights <span class="op">&lt;-</span> <span class="kw">function</span>(scenario, sim) {
+  file <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;sim%03d.RData&quot;</span>, sim)
+  <span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;SS3&quot;</span>, file))
+  <span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;Hindcast&quot;</span>, file))
+  models <span class="op">&lt;-</span> SS3$model_info$model
+  n <span class="op">&lt;-</span> <span class="fun">length</span>(models)
+  <span class="fun">stopifnot</span>(n <span class="op">==</span> <span class="num">9L</span>, !<span class="fun">anyDuplicated</span>(models), <span class="fun">setequal</span>(models, Hindcast$retro$model))
+  <span class="fun">stopifnot</span>(<span class="fun">all</span>(SS3$model_info$scenario <span class="op">==</span> scenario), <span class="fun">all</span>(SS3$model_info$sim <span class="op">==</span> sim))
+
+  <span class="cm"># 02 Equal and AIC weights</span>
+  nll <span class="op">&lt;-</span> SS3$likelihood$NLL[<span class="fun">match</span>(models, SS3$likelihood$model)]
+  aic <span class="op">&lt;-</span> <span class="num">2</span> * (nll + SS3$model_info$npar)
+  delta <span class="op">&lt;-</span> aic - <span class="fun">min</span>(aic)
+  eqw <span class="op">&lt;-</span> <span class="fun">rep</span>(<span class="num">1</span> / n, n)
+  aic_delta <span class="op">&lt;-</span> <span class="fun">normalize</span>(<span class="fun">exp</span>(-delta / <span class="num">2</span>))
+  aic_l <span class="op">&lt;-</span> <span class="kw">if</span> (<span class="fun">max</span>(delta) <span class="op">==</span> <span class="num">0</span>) eqw <span class="kw">else</span> <span class="fun">normalize</span>(<span class="num">0.25</span> + <span class="num">0.75</span> * (<span class="num">1</span> - delta / <span class="fun">max</span>(delta)))
+
+  <span class="cm"># 03 Use the signed retrospective scores saved for the original analysis</span>
+  r <span class="op">&lt;-</span> <span class="fun">unique</span>(Hindcast$retro[<span class="fun">c</span>(<span class="str">&quot;model&quot;</span>, <span class="str">&quot;rho_B_used&quot;</span>, <span class="str">&quot;rho_F_used&quot;</span>)])
+  <span class="fun">stopifnot</span>(<span class="fun">nrow</span>(r) <span class="op">==</span> n)
+  r <span class="op">&lt;-</span> r[<span class="fun">match</span>(models, r$model), ]
+  pnw_b <span class="op">&lt;-</span> <span class="fun">normalize</span>(<span class="num">1</span> / <span class="fun">abs</span>(r$rho_B_used))
+  pnw_f <span class="op">&lt;-</span> <span class="fun">normalize</span>(<span class="num">1</span> / <span class="fun">abs</span>(r$rho_F_used))
+
+  <span class="cm"># 04 CPUE weights from fleet-specific training scales</span>
+  tr <span class="op">&lt;-</span> Hindcast$training
+  cp <span class="op">&lt;-</span> <span class="fun">subset</span>(Hindcast$hind_cpue, horizon <span class="op">==</span> <span class="num">1</span>)
+  cp <span class="op">&lt;-</span> cp[<span class="fun">order</span>(<span class="fun">match</span>(cp$model, models), cp$fleet, cp$year), ]
+  key <span class="op">&lt;-</span> cp[cp$model <span class="op">==</span> models[<span class="num">1</span>], ]
+  <span class="fun">stopifnot</span>(<span class="fun">nrow</span>(key) <span class="op">==</span> <span class="num">20L</span>, <span class="fun">all</span>(cp$model <span class="op">==</span> <span class="fun">rep</span>(models, each = <span class="num">20L</span>)), <span class="fun">all</span>(cp$year <span class="op">==</span> <span class="fun">rep</span>(<span class="num">2013</span>:<span class="num">2022</span>, <span class="num">2</span> * n)),
+            <span class="fun">all</span>(cp$fleet <span class="op">==</span> <span class="fun">rep</span>(<span class="num">1</span>:<span class="num">2</span>, each = <span class="num">10L</span>, times = n)), <span class="fun">all</span>(cp$obs <span class="op">==</span> <span class="fun">rep</span>(key$obs, n)))
+  scale_cp <span class="op">&lt;-</span> tr$scale[<span class="fun">match</span>(key$fleet, tr$fleet)]
+  pred <span class="op">&lt;-</span> <span class="fun">matrix</span>(cp$pred, ncol = n)
+  mase <span class="op">&lt;-</span> <span class="fun">colMeans</span>(<span class="fun">abs</span>(pred - key$obs) / scale_cp)
+  pnw_cpue <span class="op">&lt;-</span> <span class="fun">normalize</span>(<span class="num">1</span> / mase)
+
+  <span class="cm"># 05 Scale the original ten-year one-step mean age errors</span>
+  age <span class="op">&lt;-</span> tr[<span class="fun">match</span>(models, tr$model), ]
+  pnw_age <span class="op">&lt;-</span> <span class="fun">normalize</span>(age$scale / age$age_mae_10y_h1)
+
+  <span class="cm"># 06 Optimize regularized weights using a softmax transformation</span>
+  fit_pow <span class="op">&lt;-</span> <span class="kw">function</span>(loss, method, maxit = <span class="num">1000L</span>) {
+    softmax <span class="op">&lt;-</span> <span class="kw">function</span>(theta) {
+      z <span class="op">&lt;-</span> <span class="fun">c</span>(<span class="num">0</span>, theta)
+      <span class="fun">normalize</span>(<span class="fun">exp</span>(z - <span class="fun">max</span>(z)))
+    }
+    objective <span class="op">&lt;-</span> <span class="kw">function</span>(theta) {
+      w <span class="op">&lt;-</span> <span class="fun">softmax</span>(theta)
+      <span class="fun">loss</span>(w) + lambda / (<span class="num">1</span> - <span class="num">1</span> / n) * <span class="fun">sum</span>((w - eqw)^<span class="num">2</span>)
+    }
+    fit <span class="op">&lt;-</span> <span class="fun">optim</span>(<span class="fun">rep</span>(<span class="num">0</span>, n - <span class="num">1L</span>), objective, method = <span class="str">&quot;BFGS&quot;</span>, control = <span class="fun">list</span>(maxit = maxit))
+    <span class="fun">stopifnot</span>(fit$convergence %<span class="kw">in</span>% <span class="num">0</span>:<span class="num">1</span>, <span class="fun">is.finite</span>(fit$value))
+    <span class="kw">if</span> (fit$convergence <span class="op">==</span> <span class="num">1L</span>) {
+      <span class="fun">cat</span>(scenario, sim, method, maxit, sep = <span class="str">&quot;,&quot;</span>, file = log_file, append = <span class="kw">TRUE</span>)
+      <span class="fun">cat</span>(<span class="str">&quot;\n&quot;</span>, file = log_file, append = <span class="kw">TRUE</span>)
+    }
+    <span class="fun">softmax</span>(fit$par)
+  }
+
+  <span class="cm"># 07 Minimize scaled absolute error of the combined CPUE prediction</span>
+  B <span class="op">&lt;-</span> pred / scale_cp
+  b <span class="op">&lt;-</span> key$obs / scale_cp
+  q <span class="op">&lt;-</span> <span class="num">1</span> / <span class="fun">nrow</span>(B)
+  s <span class="op">&lt;-</span> <span class="fun">max</span>(<span class="fun">sum</span>(q * <span class="fun">abs</span>(<span class="fun">drop</span>(B <span class="op">%*%</span> eqw) - b)), <span class="num">1e-8</span>)
+  B <span class="op">&lt;-</span> B / s
+  b <span class="op">&lt;-</span> b / s
+  pow_cpue <span class="op">&lt;-</span> <span class="fun">fit_pow</span>(<span class="kw">function</span>(w) <span class="fun">sum</span>(q * <span class="fun">abs</span>(<span class="fun">drop</span>(B <span class="op">%*%</span> w) - b)), <span class="str">&quot;POW-CPUE&quot;</span>, maxit = <span class="num">1000L</span>)
+
+  <span class="cm"># 08 Minimize conditional age composition loss</span>
+  ca <span class="op">&lt;-</span> <span class="fun">subset</span>(Hindcast$hind_CAAL, horizon <span class="op">==</span> <span class="num">1</span>)
+  ca <span class="op">&lt;-</span> ca[<span class="fun">order</span>(<span class="fun">match</span>(ca$model, models), ca$age, ca$year, ca$length), ]
+  ref <span class="op">&lt;-</span> ca[ca$model <span class="op">==</span> models[<span class="num">1</span>], ]
+  <span class="fun">stopifnot</span>(<span class="fun">all</span>(ca$model <span class="op">==</span> <span class="fun">rep</span>(models, each = <span class="fun">nrow</span>(ref))), <span class="fun">all</span>(ca$pred &gt; <span class="num">0</span>))
+  <span class="kw">for</span> (v <span class="kw">in</span> <span class="fun">c</span>(<span class="str">&quot;year&quot;</span>, <span class="str">&quot;length&quot;</span>, <span class="str">&quot;age&quot;</span>, <span class="str">&quot;obs&quot;</span>)) <span class="fun">stopifnot</span>(<span class="fun">all</span>(ca[[v]] <span class="op">==</span> <span class="fun">rep</span>(ref[[v]], n)))
+  P <span class="op">&lt;-</span> <span class="fun">matrix</span>(ca$pred, ncol = n)
+  counts <span class="op">&lt;-</span> ref$obs
+  cells <span class="op">&lt;-</span> <span class="fun">nrow</span>(P) / <span class="fun">length</span>(<span class="fun">unique</span>(ca$age))
+  age_loss <span class="op">&lt;-</span> <span class="kw">function</span>(w) -<span class="fun">sum</span>(counts * <span class="fun">log</span>(<span class="fun">drop</span>(P <span class="op">%*%</span> w))) / cells
+  s_age <span class="op">&lt;-</span> <span class="fun">max</span>(<span class="fun">age_loss</span>(eqw), <span class="num">1e-8</span>)
+  pow_age <span class="op">&lt;-</span> <span class="fun">fit_pow</span>(<span class="kw">function</span>(w) <span class="fun">age_loss</span>(w) / s_age, <span class="str">&quot;POW-AGE&quot;</span>, maxit = <span class="num">1000L</span>)
+
+  <span class="cm"># 09 Check all nine weighting schemes</span>
+  weights <span class="op">&lt;-</span> <span class="fun">data.frame</span>(model = models, EQW = eqw, <span class="str">&quot;AIC-Delta&quot;</span> = aic_delta, <span class="str">&quot;AIC-L&quot;</span> = aic_l,
+    <span class="str">&quot;PNW-B&quot;</span> = pnw_b, <span class="str">&quot;PNW-F&quot;</span> = pnw_f, <span class="str">&quot;PNW-CPUE&quot;</span> = pnw_cpue, <span class="str">&quot;PNW-AGE&quot;</span> = pnw_age,
+    <span class="str">&quot;POW-CPUE&quot;</span> = pow_cpue, <span class="str">&quot;POW-AGE&quot;</span> = pow_age, check.names = <span class="kw">FALSE</span>, row.names = <span class="kw">NULL</span>)
+  <span class="fun">stopifnot</span>(<span class="fun">all</span>(<span class="fun">is.finite</span>(<span class="fun">as.matrix</span>(weights[-<span class="num">1</span>]))), <span class="fun">all</span>(weights[-<span class="num">1</span>] <span class="op">&gt;=</span> <span class="num">0</span>), <span class="fun">max</span>(<span class="fun">abs</span>(<span class="fun">colSums</span>(weights[-<span class="num">1</span>]) - <span class="num">1</span>)) &lt; <span class="num">1e-10</span>)
+  weights
+}</code></pre></div></details>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 06 · Compute and check all nine weight vectors</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Run all nine methods and write the input for model averaging</span>
+log_file <span class="op">&lt;-</span> <span class="fun">file.path</span>(out_dir, <span class="str">&quot;iteration_limits.csv&quot;</span>)
+<span class="fun">writeLines</span>(<span class="str">&quot;scenario,sim,method,maxit&quot;</span>, log_file)
+wt <span class="op">&lt;-</span> <span class="fun">model_weights</span>(scenario, sim)
+wf <span class="op">&lt;-</span> <span class="fun">file.path</span>(scenario, <span class="str">&quot;weights&quot;</span>, <span class="fun">paste0</span>(id, <span class="str">&quot;_weights.csv&quot;</span>))
+<span class="fun">dir.create</span>(<span class="fun">dirname</span>(<span class="fun">file.path</span>(out_dir, wf)), recursive = <span class="kw">TRUE</span>)
+<span class="fun">write.csv</span>(wt, <span class="fun">file.path</span>(out_dir, wf), row.names = <span class="kw">FALSE</span>)
+<span class="fun">stopifnot</span>(<span class="fun">max</span>(<span class="fun">abs</span>(<span class="fun">as.matrix</span>(wt[<span class="num">2</span>:<span class="num">8</span>]) - <span class="fun">cbind</span>(eqw, ad, al, pnw))) &lt; <span class="num">1e-10</span>)
+<span class="fun">print</span>(<span class="fun">round</span>(<span class="fun">colSums</span>(wt[-<span class="num">1</span>]), <span class="num">6</span>))</code></pre><div class="outputhead">Output</div><pre class="out">      EQW AIC-Delta     AIC-L     PNW-B     PNW-F  PNW-CPUE   PNW-AGE  POW-CPUE
+        1         1         1         1         1         1         1         1
+  POW-AGE
+        1</pre></div>
+<p>Each column sums to one. In the figure, switch from AIC-Delta to POW-CPUE and compare the weights assigned to the three models with <i>M</i> = 0.4.</p>
+<figure><div class="fighead"><strong>Candidate model weights</strong><select aria-label="Weighting method for the bar chart" id="wm"><option>EQW</option><option selected>AIC-Delta</option><option>AIC-L</option><option>PNW-B</option><option>PNW-F</option><option>PNW-CPUE</option><option>PNW-AGE</option><option>POW-CPUE</option><option>POW-AGE</option></select></div><div id="bars"></div><figcaption><b>Figure 1</b> Scenario 1, replicate 1. Each row represents one combination of natural mortality and steepness. The horizontal scale ranges from 0 to 100%.</figcaption></figure>
+</section>
+<section id="average"><h2><span>04</span>Model averaging</h2>
+<h3>4.1 &nbsp; Point estimates and allocation of draws</h3>
+<p>Multiply each candidate estimate by its weight and sum across candidates. For the mixture distribution, round each model’s share of 20,000 draws separately. Each positive weight receives at least one draw, so the total can differ slightly from 20,000.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 07 · Estimate SSB in 2023</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Check one weighted estimate and its draw allocation</span>
+method <span class="op">&lt;-</span> <span class="str">&quot;AIC-Delta&quot;</span>
+x <span class="op">&lt;-</span> <span class="fun">subset</span>(SS3$timeseries, year <span class="op">==</span> <span class="num">2023</span>)
+ssb <span class="op">&lt;-</span> x$SSB[<span class="fun">match</span>(models, x$model)]
+w <span class="op">&lt;-</span> wt[[method]][<span class="fun">match</span>(models, wt$model)]
+n <span class="op">&lt;-</span> <span class="fun">round</span>(<span class="num">20000</span> * w)
+n[w &gt; <span class="num">0</span> &amp; n <span class="op">==</span> <span class="num">0</span>] <span class="op">&lt;-</span> <span class="num">1L</span>
+<span class="fun">print</span>(<span class="fun">c</span>(point = <span class="fun">sum</span>(ssb * w), draws = <span class="fun">sum</span>(n)))</code></pre><div class="outputhead">Output</div><pre class="out">   point    draws
+303678.1  20000.0</pre></div>
+<h3>4.2 &nbsp; Propagating uncertainty</h3>
+<p>For each candidate and year through 2022, the algorithm draws <i>F</i><sub>MSY</sub>, <i>F</i>/<i>F</i><sub>MSY</sub> and SSB jointly from a multivariate normal distribution. The product of the first two draws yields <i>F</i>. SSB in 2023 is drawn separately.</p>
+<p>The two terminal ratios, <i>F</i>/<i>F</i><sub>MSY</sub> in 2022 and SSB/SSB<sub>MSY</sub> in 2023, follow a joint lognormal distribution. The sampler resets the seed to the replicate number for each method. <code>base_counts.csv</code> preserves paired random draws for PNW-CPUE, PNW-AGE and POW-CPUE.</p>
+<details><summary>08 · Define draw_normal() and model_average()</summary><div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 08 · R/04_model_average.R</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># 01 Set paths, simulations and sampling parameters</span>
+scenarios <span class="op">&lt;-</span> <span class="fun">paste0</span>(<span class="str">&quot;Scenario&quot;</span>, <span class="num">1</span>:<span class="num">3</span>)
+jobs <span class="op">&lt;-</span> <span class="fun">expand.grid</span>(sim = <span class="num">1</span>:<span class="num">100</span>, scenario = scenarios, stringsAsFactors = <span class="kw">FALSE</span>)
+base_counts <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(data_dir, <span class="str">&quot;base_counts.csv&quot;</span>), check.names = <span class="kw">FALSE</span>)
+n_draw <span class="op">&lt;-</span> <span class="num">20000L</span>
+<span class="fun">dir.create</span>(<span class="fun">file.path</span>(out_dir, scenario, <span class="str">&quot;estimates&quot;</span>), recursive = <span class="kw">TRUE</span>, showWarnings = <span class="kw">FALSE</span>)
+
+<span class="cm"># 02 Preserve the random stream when paired sample sizes differ</span>
+draw_normal <span class="op">&lt;-</span> <span class="kw">function</span>(n, n0, mu, sigma, seed) {
+  p <span class="op">&lt;-</span> <span class="fun">length</span>(mu)
+  z <span class="op">&lt;-</span> <span class="fun">rnorm</span>(n0 * p)
+  <span class="kw">if</span> (n &gt; n0) {
+    state <span class="op">&lt;-</span> .Random.seed
+    <span class="fun">set.seed</span>(seed)
+    z <span class="op">&lt;-</span> <span class="fun">c</span>(z, <span class="fun">rnorm</span>((n - n0) * p))
+    <span class="fun">assign</span>(<span class="str">&quot;.Random.seed&quot;</span>, state, envir = .GlobalEnv)
+  }
+  z <span class="op">&lt;-</span> <span class="fun">matrix</span>(z[<span class="fun">seq_len</span>(n * p)], ncol = p, byrow = <span class="kw">TRUE</span>)
+  <span class="kw">if</span> (p <span class="op">==</span> <span class="num">1L</span>) <span class="kw">return</span>(mu + <span class="fun">sqrt</span>(sigma) * z[, <span class="num">1</span>])
+  e <span class="op">&lt;-</span> <span class="fun">eigen</span>(sigma, symmetric = <span class="kw">TRUE</span>)
+  <span class="kw">if</span> (p <span class="op">==</span> <span class="num">3</span> &amp;&amp; <span class="fun">min</span>(e$values) &lt; -<span class="fun">sqrt</span>(.Machine$double.eps) * <span class="fun">max</span>(<span class="fun">abs</span>(e$values))) <span class="fun">warning</span>(<span class="str">&quot;Indefinite annual covariance matrix&quot;</span>)
+  A <span class="op">&lt;-</span> <span class="fun">t</span>(e$vectors <span class="op">%*%</span> (<span class="fun">t</span>(e$vectors) * <span class="fun">sqrt</span>(<span class="fun">pmax</span>(e$values, <span class="num">0</span>))))
+  <span class="fun">sweep</span>(z <span class="op">%*%</span> A, <span class="num">2</span>, mu, <span class="str">&quot;+&quot;</span>)
+}
+
+<span class="cm"># 03 Load the estimates and weights for one simulation</span>
+model_average <span class="op">&lt;-</span> <span class="kw">function</span>(k) {
+  scenario <span class="op">&lt;-</span> jobs$scenario[k]
+  sim <span class="op">&lt;-</span> jobs$sim[k]
+  id <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;%s_sim%03d&quot;</span>, scenario, sim)
+  <span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;SS3&quot;</span>, <span class="fun">sprintf</span>(<span class="str">&quot;sim%03d.RData&quot;</span>, sim)))
+  weights <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(out_dir, scenario, <span class="str">&quot;weights&quot;</span>, <span class="fun">paste0</span>(id, <span class="str">&quot;_weights.csv&quot;</span>)), check.names = <span class="kw">FALSE</span>)
+  base <span class="op">&lt;-</span> base_counts[base_counts$scenario <span class="op">==</span> scenario &amp; base_counts$sim <span class="op">==</span> sim, -(<span class="num">1</span>:<span class="num">2</span>)]
+
+  <span class="cm"># 04 Align model and year keys</span>
+  models <span class="op">&lt;-</span> SS3$model_info$model
+  years <span class="op">&lt;-</span> <span class="num">1950</span>:<span class="num">2022</span>
+  ny <span class="op">&lt;-</span> <span class="fun">length</span>(years)
+  nm <span class="op">&lt;-</span> <span class="fun">length</span>(models)
+  W <span class="op">&lt;-</span> <span class="fun">as.matrix</span>(weights[<span class="fun">match</span>(models, weights$model), -<span class="num">1</span>])
+  rp <span class="op">&lt;-</span> SS3$reference_points[<span class="fun">match</span>(models, SS3$reference_points$model), ]
+  ts <span class="op">&lt;-</span> SS3$timeseries
+  cr <span class="op">&lt;-</span> SS3$correlation
+  ts <span class="op">&lt;-</span> ts[<span class="fun">order</span>(<span class="fun">match</span>(ts$model, models), ts$year), ]
+  cr <span class="op">&lt;-</span> cr[<span class="fun">order</span>(<span class="fun">match</span>(cr$model, models), cr$year), ]
+  <span class="fun">stopifnot</span>(<span class="fun">all</span>(SS3$model_info$scenario <span class="op">==</span> scenario), <span class="fun">all</span>(SS3$model_info$sim <span class="op">==</span> sim),
+            nm <span class="op">==</span> <span class="num">9</span>, !<span class="fun">anyDuplicated</span>(models), <span class="fun">ncol</span>(W) <span class="op">==</span> <span class="num">9</span>, <span class="fun">all</span>(W <span class="op">&gt;=</span> <span class="num">0</span>), <span class="fun">max</span>(<span class="fun">abs</span>(<span class="fun">colSums</span>(W) - <span class="num">1</span>)) &lt; <span class="num">1e-10</span>,
+            <span class="fun">identical</span>(models, rp$model), <span class="fun">setequal</span>(models, base$model), !<span class="fun">anyDuplicated</span>(base$model),
+            <span class="fun">all</span>(ts$model <span class="op">==</span> <span class="fun">rep</span>(models, each = ny + <span class="num">1</span>)), <span class="fun">all</span>(ts$year <span class="op">==</span> <span class="fun">rep</span>(<span class="num">1950</span>:<span class="num">2023</span>, nm)),
+            <span class="fun">all</span>(cr$model <span class="op">==</span> <span class="fun">rep</span>(models, each = ny)), <span class="fun">all</span>(cr$year <span class="op">==</span> <span class="fun">rep</span>(years, nm)))
+
+  <span class="cm"># 05 Compute weighted point estimates</span>
+  target <span class="op">&lt;-</span> <span class="fun">data.frame</span>(variable = <span class="fun">c</span>(<span class="fun">rep</span>(<span class="str">&quot;SSB&quot;</span>, ny + <span class="num">1</span>), <span class="fun">rep</span>(<span class="str">&quot;F&quot;</span>, ny), <span class="str">&quot;SSB/SSBMSY&quot;</span>, <span class="str">&quot;F/FMSY&quot;</span>),
+                       year = <span class="fun">c</span>(<span class="num">1950</span>:<span class="num">2023</span>, years, <span class="num">2023</span>, <span class="num">2022</span>))
+  values <span class="op">&lt;-</span> <span class="fun">rbind</span>(<span class="fun">matrix</span>(ts$SSB, ncol = nm), <span class="fun">matrix</span>(ts$F[ts$year <span class="op">&lt;=</span> <span class="num">2022</span>], ncol = nm),
+                  ts$SSB_SSBMSY[ts$year <span class="op">==</span> <span class="num">2023</span>], ts$F_FMSY[ts$year <span class="op">==</span> <span class="num">2022</span>])
+  point <span class="op">&lt;-</span> values <span class="op">%*%</span> W
+
+  <span class="cm"># 06 Allocate draws by method and model</span>
+  counts <span class="op">&lt;-</span> <span class="fun">round</span>(W * n_draw)
+  counts[W &gt; <span class="num">0</span> &amp; counts <span class="op">==</span> <span class="num">0</span>] <span class="op">&lt;-</span> <span class="num">1L</span>
+  initial <span class="op">&lt;-</span> counts
+  initial[, <span class="fun">names</span>(base)[-<span class="num">1</span>]] <span class="op">&lt;-</span> <span class="fun">as.matrix</span>(base[<span class="fun">match</span>(models, base$model), -<span class="num">1</span>])
+  family_id <span class="op">&lt;-</span> <span class="fun">setNames</span>(<span class="fun">integer</span>(<span class="fun">ncol</span>(W)), <span class="fun">colnames</span>(W))
+  family_id[<span class="fun">c</span>(<span class="str">&quot;POW-CPUE&quot;</span>, <span class="str">&quot;PNW-CPUE&quot;</span>, <span class="str">&quot;POW-AGE&quot;</span>, <span class="str">&quot;PNW-AGE&quot;</span>)] <span class="op">&lt;-</span> <span class="num">1</span>:<span class="num">4</span>
+  scenario_id <span class="op">&lt;-</span> <span class="fun">as.integer</span>(<span class="fun">sub</span>(<span class="str">&quot;Scenario&quot;</span>, <span class="str">&quot;&quot;</span>, scenario))
+
+  results <span class="op">&lt;-</span> <span class="fun">list</span>()
+  boundary <span class="op">&lt;-</span> <span class="fun">numeric</span>(nm)
+  <span class="kw">for</span> (method <span class="kw">in</span> <span class="fun">colnames</span>(W)) {
+    <span class="fun">set.seed</span>(sim)
+    draws <span class="op">&lt;-</span> <span class="fun">matrix</span>(<span class="kw">NA_real_</span>, <span class="fun">sum</span>(counts[, method]), <span class="fun">nrow</span>(target))
+    offset <span class="op">&lt;-</span> <span class="num">0L</span>
+    <span class="kw">for</span> (i <span class="kw">in</span> <span class="fun">seq_along</span>(models)) {
+      n <span class="op">&lt;-</span> counts[i, method]
+      n0 <span class="op">&lt;-</span> initial[i, method]
+      <span class="kw">if</span> (n <span class="op">==</span> <span class="num">0</span> &amp;&amp; n0 <span class="op">==</span> <span class="num">0</span>) <span class="kw">next</span>
+      rows <span class="op">&lt;-</span> offset + <span class="fun">seq_len</span>(n)
+      offset <span class="op">&lt;-</span> offset + n
+      x <span class="op">&lt;-</span> ts[ts$model <span class="op">==</span> models[i], ]
+      r <span class="op">&lt;-</span> cr[cr$model <span class="op">==</span> models[i], ]
+      seed <span class="op">&lt;-</span> <span class="num">20261127</span> + scenario_id * <span class="num">1e8</span> + sim * <span class="num">1e5</span> + family_id[method] * <span class="num">1e4</span> + i * <span class="num">100</span>
+
+      <span class="cm"># 07 Draw FMSY, F/FMSY and SSB jointly for each year</span>
+      a <span class="op">&lt;-</span> rp$FMSY_std[i]
+      <span class="kw">for</span> (j <span class="kw">in</span> <span class="fun">seq_along</span>(years)) {
+        b <span class="op">&lt;-</span> x$F_FMSY_std[j]
+        c0 <span class="op">&lt;-</span> x$SSB_std[j]
+        ab <span class="op">&lt;-</span> r$cor_FMSY_Fratio[j] * a * b
+        ac <span class="op">&lt;-</span> r$cor_FMSY_SSB[j] * a * c0
+        bc <span class="op">&lt;-</span> r$cor_Fratio_SSB[j] * b * c0
+        sigma <span class="op">&lt;-</span> <span class="fun">matrix</span>(<span class="fun">c</span>(a^<span class="num">2</span>, ab, ac, ab, b^<span class="num">2</span>, bc, ac, bc, c0^<span class="num">2</span>), <span class="num">3</span>)
+        mu <span class="op">&lt;-</span> <span class="fun">c</span>(rp$FMSY[i], x$F_FMSY[j], x$SSB[j])
+        z <span class="op">&lt;-</span> <span class="fun">draw_normal</span>(n, n0, mu, sigma, seed + j)
+        draws[rows, j] <span class="op">&lt;-</span> z[, <span class="num">3</span>]
+        draws[rows, ny + <span class="num">1</span> + j] <span class="op">&lt;-</span> z[, <span class="num">1</span>] * z[, <span class="num">2</span>]
+      }
+
+      <span class="cm"># 08 Draw the two terminal ratios on the log scale, then SSB for 2023</span>
+      mu <span class="op">&lt;-</span> <span class="fun">c</span>(x$F_FMSY[ny], x$SSB_SSBMSY[ny + <span class="num">1</span>])
+      cv <span class="op">&lt;-</span> <span class="fun">c</span>(x$F_FMSY_std[ny], x$SSB_SSBMSY_std[ny + <span class="num">1</span>]) / mu
+      v <span class="op">&lt;-</span> <span class="fun">log</span>(<span class="num">1</span> + cv^<span class="num">2</span>)
+      cross <span class="op">&lt;-</span> r$cor_Bratio_Fratio[ny] * cv[<span class="num">1</span>] * cv[<span class="num">2</span>]
+      cov_log <span class="op">&lt;-</span> <span class="kw">if</span> (<span class="num">1</span> + cross &gt; <span class="num">0</span>) <span class="fun">log</span>(<span class="num">1</span> + cross) <span class="kw">else</span> <span class="num">0</span>
+      sigma <span class="op">&lt;-</span> <span class="fun">matrix</span>(<span class="fun">c</span>(v[<span class="num">1</span>], cov_log, cov_log, v[<span class="num">2</span>]), <span class="num">2</span>)
+      <span class="kw">if</span> (method <span class="op">==</span> <span class="str">&quot;EQW&quot;</span>) boundary[i] <span class="op">&lt;-</span> <span class="fun">min</span>(<span class="fun">eigen</span>(sigma, symmetric = <span class="kw">TRUE</span>, only.values = <span class="kw">TRUE</span>)$values)
+      ratio <span class="op">&lt;-</span> <span class="fun">exp</span>(<span class="fun">draw_normal</span>(n, n0, <span class="fun">log</span>(mu) - v / <span class="num">2</span>, sigma, seed + <span class="num">75L</span>))
+      draws[rows, <span class="num">2</span> * ny + <span class="fun">c</span>(<span class="num">2</span>, <span class="num">3</span>)] <span class="op">&lt;-</span> ratio[, <span class="fun">c</span>(<span class="num">2</span>, <span class="num">1</span>)]
+      draws[rows, ny + <span class="num">1</span>] <span class="op">&lt;-</span> <span class="fun">draw_normal</span>(n, n0, x$SSB[ny + <span class="num">1</span>], x$SSB_std[ny + <span class="num">1</span>]^<span class="num">2</span>, seed + <span class="num">74L</span>)
+    }
+
+    <span class="cm"># 09 Summarize the pooled draws by median and central 80% interval</span>
+    q <span class="op">&lt;-</span> <span class="fun">t</span>(<span class="fun">apply</span>(draws, <span class="num">2</span>, quantile, probs = <span class="fun">c</span>(<span class="num">0.5</span>, <span class="num">0.1</span>, <span class="num">0.9</span>), names = <span class="kw">FALSE</span>))
+    results[[method]] <span class="op">&lt;-</span> <span class="fun">data.frame</span>(method, target, point = point[, method], median = q[, <span class="num">1</span>],
+                                    LCI = q[, <span class="num">2</span>], UCI = q[, <span class="num">3</span>], n_draw = <span class="fun">nrow</span>(draws))
+  }
+
+  <span class="cm"># 10 Check and export all estimates</span>
+  result <span class="op">&lt;-</span> <span class="fun">do.call</span>(rbind, results)
+  <span class="fun">rownames</span>(result) <span class="op">&lt;-</span> <span class="kw">NULL</span>
+  <span class="fun">stopifnot</span>(<span class="fun">nrow</span>(result) <span class="op">==</span> <span class="fun">nrow</span>(target) * <span class="fun">ncol</span>(W), <span class="fun">all</span>(<span class="fun">is.finite</span>(<span class="fun">as.matrix</span>(result[<span class="num">4</span>:<span class="num">8</span>]))),
+            <span class="fun">all</span>(result$LCI <span class="op">&lt;=</span> result$median &amp; result$median <span class="op">&lt;=</span> result$UCI))
+  <span class="fun">write.csv</span>(result, <span class="fun">file.path</span>(out_dir, scenario, <span class="str">&quot;estimates&quot;</span>, <span class="fun">paste0</span>(id, <span class="str">&quot;_estimates.csv&quot;</span>)), row.names = <span class="kw">FALSE</span>)
+  <span class="kw">if</span> (<span class="fun">any</span>(boundary &lt; <span class="num">0</span>)) {
+    info <span class="op">&lt;-</span> <span class="fun">data.frame</span>(scenario, sim, model = models, min_eigenvalue = boundary)
+    <span class="kw">return</span>(info[boundary &lt; <span class="num">0</span>, ])
+  }
+  <span class="kw">NULL</span>
+}</code></pre></div></details>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 09 · Extract medians and central 80% intervals</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Compute the mixture intervals and inspect terminal estimates</span>
+k <span class="op">&lt;-</span> <span class="fun">which</span>(jobs$scenario <span class="op">==</span> scenario &amp; jobs$sim <span class="op">==</span> sim)
+<span class="fun">stopifnot</span>(<span class="fun">length</span>(k) <span class="op">==</span> <span class="num">1L</span>)
+boundary <span class="op">&lt;-</span> <span class="fun">model_average</span>(k)
+ef <span class="op">&lt;-</span> <span class="fun">file.path</span>(scenario, <span class="str">&quot;estimates&quot;</span>, <span class="fun">paste0</span>(id, <span class="str">&quot;_estimates.csv&quot;</span>))
+est <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(out_dir, ef))
+end <span class="op">&lt;-</span> est[est$method <span class="op">==</span> method &amp; est$year <span class="op">&gt;=</span> <span class="num">2022</span>, ]
+<span class="fun">print</span>(end[, <span class="fun">c</span>(<span class="str">&quot;variable&quot;</span>, <span class="str">&quot;year&quot;</span>, <span class="str">&quot;point&quot;</span>, <span class="str">&quot;median&quot;</span>, <span class="str">&quot;LCI&quot;</span>, <span class="str">&quot;UCI&quot;</span>, <span class="str">&quot;n_draw&quot;</span>)],
+      digits = <span class="num">5</span>, row.names = <span class="kw">FALSE</span>)</code></pre><div class="outputhead">Output</div><pre class="out">   variable year      point     median        LCI        UCI n_draw
+        SSB 2022 3.1991e+05 3.0673e+05 2.3483e+05 4.3380e+05  20000
+        SSB 2023 3.0368e+05 2.9285e+05 2.1756e+05 4.1099e+05  20000
+          F 2022 1.9153e-01 1.9156e-01 1.5030e-01 2.3350e-01  20000
+ SSB/SSBMSY 2023 7.5071e-01 7.3972e-01 5.9700e-01 9.2171e-01  20000
+     F/FMSY 2022 1.5171e+00 1.5120e+00 1.2899e+00 1.7485e+00  20000</pre></div>
+<div class="note"><strong>Reading the 2023 SSB estimate.</strong> AIC-Delta gives a weighted point estimate of 303,678. Pooling draws across models gives a median of 292,853 and an 80% interval of 217,561–410,991. The point estimate averages model estimates. The median is the 50th percentile of the mixture.</div>
+<details><summary>10 · Verify the weights and estimates against the archive</summary><div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 10 · Compare keyed tables</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Check both example tables against the archived results</span>
+<span class="cm"># 01 Compare numeric results after aligning the row keys</span>
+compare_file <span class="op">&lt;-</span> <span class="kw">function</span>(path) {
+  read_table <span class="op">&lt;-</span> <span class="kw">function</span>(folder) <span class="fun">read.csv</span>(<span class="fun">file.path</span>(folder, path), check.names = <span class="kw">FALSE</span>, stringsAsFactors = <span class="kw">FALSE</span>)
+  ref <span class="op">&lt;-</span> <span class="fun">read_table</span>(<span class="str">&quot;reference&quot;</span>)
+  new <span class="op">&lt;-</span> <span class="fun">read_table</span>(out_dir)
+  <span class="fun">stopifnot</span>(<span class="fun">identical</span>(<span class="fun">names</span>(new), <span class="fun">names</span>(ref)), <span class="fun">nrow</span>(new) <span class="op">==</span> <span class="fun">nrow</span>(ref))
+  keys <span class="op">&lt;-</span> <span class="fun">intersect</span>(<span class="fun">c</span>(<span class="str">&quot;sim&quot;</span>, <span class="str">&quot;model&quot;</span>, <span class="str">&quot;method&quot;</span>, <span class="str">&quot;variable&quot;</span>, <span class="str">&quot;year&quot;</span>), <span class="fun">names</span>(ref))
+  make_key <span class="op">&lt;-</span> <span class="kw">function</span>(x) <span class="fun">do.call</span>(paste, <span class="fun">c</span>(x[keys], sep = <span class="str">&quot;|&quot;</span>))
+  a <span class="op">&lt;-</span> <span class="fun">make_key</span>(ref)
+  b <span class="op">&lt;-</span> <span class="fun">make_key</span>(new)
+  <span class="kw">if</span> (<span class="fun">anyDuplicated</span>(a) || <span class="fun">anyDuplicated</span>(b) || !<span class="fun">setequal</span>(a, b)) <span class="fun">stop</span>(<span class="str">&quot;Key mismatch: &quot;</span>, path)
+  cols <span class="op">&lt;-</span> <span class="fun">setdiff</span>(<span class="fun">names</span>(ref), keys)
+  old <span class="op">&lt;-</span> <span class="fun">as.matrix</span>(ref[cols])
+  now <span class="op">&lt;-</span> <span class="fun">as.matrix</span>(new[<span class="fun">match</span>(a, b), cols])
+  <span class="fun">stopifnot</span>(<span class="fun">all</span>(<span class="fun">is.finite</span>(now)), <span class="fun">all</span>(<span class="fun">is.finite</span>(old)))
+  delta <span class="op">&lt;-</span> <span class="fun">abs</span>(now - old)
+  scaled <span class="op">&lt;-</span> delta / <span class="fun">pmax</span>(<span class="num">1</span>, <span class="fun">abs</span>(old))
+  <span class="fun">data.frame</span>(file = path, rows = <span class="fun">nrow</span>(ref), values = <span class="fun">length</span>(old), max_abs = <span class="fun">max</span>(delta),
+             max_scaled = <span class="fun">max</span>(scaled), mismatches = <span class="fun">sum</span>(scaled &gt; <span class="num">1e-10</span>))
+}
+check <span class="op">&lt;-</span> <span class="fun">rbind</span>(<span class="fun">compare_file</span>(wf), <span class="fun">compare_file</span>(ef))
+<span class="fun">print</span>(check[, <span class="fun">c</span>(<span class="str">&quot;rows&quot;</span>, <span class="str">&quot;values&quot;</span>, <span class="str">&quot;max_scaled&quot;</span>, <span class="str">&quot;mismatches&quot;</span>)])
+<span class="fun">stopifnot</span>(<span class="fun">all</span>(check$mismatches <span class="op">==</span> <span class="num">0</span>))</code></pre><div class="outputhead">Output</div><pre class="out">  rows values max_scaled mismatches
+1    9     81          0          0
+2 1341   6705          0          0</pre></div></details>
+<p>The two checks cover 81 weights and 6,705 numeric entries in the estimates table. Both should report zero mismatches.</p>
+</section>
+<section id="evaluate"><h2><span>05</span>Performance</h2>
+<h3>5.1 &nbsp; Relative error and interval coverage</h3>
+<p>Join each estimate to its OM value by quantity and year. Compute relative error (RE) as the difference between the mixture median and truth divided by truth. The interval covers the true value when the latter lies between its 10th and 90th percentile bounds, inclusive.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 11 · Evaluate the terminal SSB estimate</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Match the example to the operating model by variable and year</span>
+d <span class="op">&lt;-</span> <span class="fun">merge</span>(est[est$method <span class="op">==</span> method, ], om, by = <span class="fun">c</span>(<span class="str">&quot;variable&quot;</span>, <span class="str">&quot;year&quot;</span>))
+<span class="fun">stopifnot</span>(<span class="fun">nrow</span>(d) <span class="op">==</span> <span class="num">149L</span>)
+d$RE <span class="op">&lt;-</span> (d$median - d$truth) / d$truth
+d$covered <span class="op">&lt;-</span> <span class="fun">with</span>(d, LCI <span class="op">&lt;=</span> truth &amp; truth <span class="op">&lt;=</span> UCI)
+d$RIW <span class="op">&lt;-</span> (d$UCI - d$LCI) / d$truth
+<span class="fun">print</span>(<span class="fun">subset</span>(d, variable <span class="op">==</span> <span class="str">&quot;SSB&quot;</span> &amp; year <span class="op">==</span> <span class="num">2023</span>,
+             select = <span class="fun">c</span>(truth, median, RE, covered, RIW)), row.names = <span class="kw">FALSE</span>)</code></pre><div class="outputhead">Output</div><pre class="out">   truth   median         RE covered       RIW
+ 517504.1 292853.3 -0.4341044   FALSE 0.3737749</pre></div>
+<p>The 2023 median underestimates SSB by 43.41%. The OM value (517,504) exceeds the upper bound (410,991), so this observation contributes zero to the coverage proportion.</p>
+<figure><div class="fighead"><strong>SSB in millions</strong><select id="sm" aria-label="Weighting method for SSB"><option>EQW</option><option selected>AIC-Delta</option><option>AIC-L</option><option>PNW-B</option><option>PNW-F</option><option>PNW-CPUE</option><option>PNW-AGE</option><option>POW-CPUE</option><option>POW-AGE</option></select></div>
+<div class="legend"><span><i></i>Mixture median</span><span><i class="band"></i>80% interval</span><span><i class="om"></i>OM truth</span></div>
+<div id="chart" tabindex="0" role="slider" aria-label="Year" aria-valuemin="1950" aria-valuemax="2023"></div><div id="readout"></div>
+<figcaption><b>Figure 2</b> Scenario 1, replicate 1. Select a method, then move the pointer over the time series or use the arrow keys to inspect annual estimates in the original units.</figcaption></figure>
+<details><summary>12 · Reproduce the SSB figure in R</summary><div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 12 · Plot SSB with base R</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Plot the SSB median, central interval and operating model</span>
+s <span class="op">&lt;-</span> d[d$variable <span class="op">==</span> <span class="str">&quot;SSB&quot;</span>, ]
+s <span class="op">&lt;-</span> s[<span class="fun">order</span>(s$year), ]
+<span class="fun">with</span>(s, {
+  <span class="fun">plot</span>(year, median, type = <span class="str">&quot;n&quot;</span>, ylim = <span class="fun">range</span>(LCI, UCI, truth),
+       xlab = <span class="str">&quot;Year&quot;</span>, ylab = <span class="str">&quot;SSB&quot;</span>)
+  <span class="fun">polygon</span>(<span class="fun">c</span>(year, <span class="fun">rev</span>(year)), <span class="fun">c</span>(LCI, <span class="fun">rev</span>(UCI)), col = <span class="str">&quot;#cce8e6&quot;</span>, border = NA)
+  <span class="fun">lines</span>(year, median, col = <span class="str">&quot;#086762&quot;</span>, lwd = <span class="num">2</span>)
+  <span class="fun">lines</span>(year, truth, col = <span class="str">&quot;#ad5026&quot;</span>, lty = <span class="num">2</span>, lwd = <span class="num">2</span>)
+  <span class="fun">legend</span>(<span class="str">&quot;topright&quot;</span>, <span class="fun">c</span>(method, <span class="str">&quot;OM&quot;</span>), col = <span class="fun">c</span>(<span class="str">&quot;#086762&quot;</span>, <span class="str">&quot;#ad5026&quot;</span>),
+         lty = <span class="num">1</span>:<span class="num">2</span>, lwd = <span class="num">2</span>, bty = <span class="str">&quot;n&quot;</span>)
+})</code></pre></div></details>
+<h3>5.2 &nbsp; From individual errors to a scenario score</h3>
+<p>Pool observations over all 100 replicates within each quantity and method. This gives 7,400 SSB observations, 7,300 observations of <i>F</i> and 100 observations for each terminal ratio. BM enters at this stage as a separate comparator.</p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th>Calculation</th><th>Ranking criterion</th></tr></thead><tbody><tr><td>MARE</td><td>Mean absolute RE</td><td>Smaller is better</td></tr><tr><td>MRE</td><td>Mean signed RE</td><td>Closer to zero</td></tr><tr><td>CP</td><td>Proportion of intervals covering the truth</td><td>Closer to 0.80</td></tr><tr><td>MRIW</td><td>Mean of (upper bound − lower bound) / truth</td><td>Descriptive only</td></tr></tbody></table></div>
+<p>Within each quantity, average the ranks for MARE, |MRE| and |CP − 0.80| to obtain QPR. Ties receive the mean rank. The integrated performance rank (IPR) averages the four QPR values. With ten methods, the integrated performance score (IPS) is</p>
+<div class="formula">IPS = 100 × (10 − IPR) / 9.</div>
+<p>The example reads the 100 archived estimate tables for the selected scenario and recalculates all ten scores. The full workflow in section 6 computes these scores from newly generated estimates.</p>
+<details><summary>13 · Aggregate 100 replicates and check the ranking</summary><div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 13 · Recalculate and verify IPS</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Rebuild the scenario ranking from 100 archived estimates and BM</span>
+read_ref <span class="op">&lt;-</span> <span class="kw">function</span>(suffix) {
+  <span class="fun">read.csv</span>(<span class="fun">file.path</span>(ref_dir, <span class="fun">paste0</span>(scenario, <span class="str">&quot;_&quot;</span>, suffix, <span class="str">&quot;.csv&quot;</span>)))
+}
+bm <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;BM.csv&quot;</span>))
+bm$method <span class="op">&lt;-</span> <span class="str">&quot;BM&quot;</span>
+samples <span class="op">&lt;-</span> <span class="fun">lapply</span>(<span class="num">1</span>:<span class="num">100</span>, <span class="kw">function</span>(i) {
+  file <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;%s_sim%03d_estimates.csv&quot;</span>, scenario, i)
+  x <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(ref_dir, <span class="str">&quot;estimates&quot;</span>, file))
+  x$sim <span class="op">&lt;-</span> i
+  x[<span class="fun">names</span>(bm)]
+})
+pool <span class="op">&lt;-</span> <span class="fun">rbind</span>(bm, <span class="fun">do.call</span>(rbind, samples))
+pool <span class="op">&lt;-</span> <span class="fun">merge</span>(pool, om, by = <span class="fun">c</span>(<span class="str">&quot;variable&quot;</span>, <span class="str">&quot;year&quot;</span>), all.x = <span class="kw">TRUE</span>, sort = <span class="kw">FALSE</span>)
+<span class="fun">stopifnot</span>(<span class="fun">nrow</span>(pool) <span class="op">==</span> <span class="num">149000L</span>, !<span class="fun">anyNA</span>(pool))
+groups <span class="op">&lt;-</span> <span class="fun">split</span>(pool, <span class="fun">list</span>(pool$variable, pool$method))
+m <span class="op">&lt;-</span> <span class="fun">do.call</span>(rbind, <span class="fun">lapply</span>(groups, <span class="kw">function</span>(x) {
+  re <span class="op">&lt;-</span> (x$median - x$truth) / x$truth
+  <span class="fun">data.frame</span>(method = x$method[<span class="num">1</span>], variable = x$variable[<span class="num">1</span>],
+             MARE = <span class="fun">mean</span>(<span class="fun">abs</span>(re)), MRE = <span class="fun">mean</span>(re),
+             CP = <span class="fun">mean</span>(x$LCI <span class="op">&lt;=</span> x$truth &amp; x$truth <span class="op">&lt;=</span> x$UCI),
+             MRIW = <span class="fun">mean</span>((x$UCI - x$LCI) / x$truth))
+}))
+m$QPR <span class="op">&lt;-</span> <span class="fun">with</span>(m, (<span class="fun">ave</span>(MARE, variable, FUN = rank) +
+                  <span class="fun">ave</span>(<span class="fun">abs</span>(MRE), variable, FUN = rank) +
+                  <span class="fun">ave</span>(<span class="fun">abs</span>(CP - <span class="num">0.8</span>), variable, FUN = rank)) / <span class="num">3</span>)
+score <span class="op">&lt;-</span> <span class="fun">aggregate</span>(QPR ~ method, m, mean)
+<span class="fun">names</span>(score)[<span class="num">2</span>] <span class="op">&lt;-</span> <span class="str">&quot;IPR&quot;</span>
+score$IPS <span class="op">&lt;-</span> <span class="num">100</span> * (<span class="num">1</span> - (score$IPR - <span class="num">1</span>) / <span class="num">9</span>)
+score <span class="op">&lt;-</span> score[<span class="fun">order</span>(score$IPR), ]
+ref <span class="op">&lt;-</span> <span class="fun">read_ref</span>(<span class="str">&quot;IPS&quot;</span>)
+<span class="fun">stopifnot</span>(<span class="fun">identical</span>(score$method, ref$method),
+          <span class="fun">max</span>(<span class="fun">abs</span>(score$IPS - ref$IPS)) &lt; <span class="num">1e-10</span>)
+<span class="fun">print</span>(<span class="fun">head</span>(score, <span class="num">4</span>), digits = <span class="num">5</span>, row.names = <span class="kw">FALSE</span>)</code></pre><div class="outputhead">Output</div><pre class="out">   method    IPR    IPS
+      BM 2.5833 82.407
+   AIC-L 5.3333 51.852
+ POW-AGE 5.5000 50.000
+   PNW-B 5.5833 49.074</pre></div></details>
+<div id="rank"><div class="tbl"><table><thead><tr><th>Method</th><th>Scenario 1</th><th>Scenario 2</th><th>Scenario 3</th></tr></thead><tbody><tr><td>BM</td><td><b>82.41</b></td><td>61.11</td><td><b>86.11</b></td></tr><tr><td>AIC-L</td><td>51.85</td><td>57.87</td><td>48.61</td></tr><tr><td>POW-AGE</td><td>50.00</td><td>66.67</td><td>56.02</td></tr><tr><td>PNW-B</td><td>49.07</td><td>34.72</td><td>31.02</td></tr><tr class="hi"><td>POW-CPUE</td><td>48.61</td><td>43.06</td><td>53.24</td></tr><tr><td>EQW</td><td>46.30</td><td>31.02</td><td>39.35</td></tr><tr><td>AIC-Delta</td><td>45.37</td><td><b>69.44</b></td><td>54.63</td></tr><tr><td>PNW-CPUE</td><td>43.52</td><td>36.57</td><td>46.76</td></tr><tr><td>PNW-AGE</td><td>42.59</td><td>57.87</td><td>44.44</td></tr><tr><td>PNW-F</td><td>40.28</td><td>41.67</td><td>39.81</td></tr></tbody></table></div></div>
+<p>Higher scores indicate better relative performance. BM leads in scenarios 1 and 3, while AIC-Delta leads in scenario 2. POW-CPUE ranks fifth, sixth and fourth, respectively. The table follows the ordering in scenario 1.</p>
+</section>
+<section id="replicate"><h2><span>06</span>Full reproduction</h2>
+<p>Run this command from the project root to regenerate all 300 replicates. It starts an isolated R session and overwrites the corresponding outputs in <code>results/</code>. The default is up to four parallel workers. For sequential execution, first set <code>Sys.setenv(MA_WORKERS = "1")</code>.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; Full analysis</span><button class="copy" type="button">Copy</button></div><pre class="extra"><code><span class="fun">source</span>(<span class="str">&quot;run_all.R&quot;</span>)</code></pre></div>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Script</th><th>Output or check</th></tr></thead><tbody><tr><td>Input validation</td><td><code>01_check_inputs.R</code></td><td>607 input files and paired model identifiers</td></tr><tr><td>Weighting</td><td><code>03_weights.R</code></td><td>300 weight tables</td></tr><tr><td>Estimation</td><td><code>04_model_average.R</code></td><td>300 estimate tables</td></tr><tr><td>Evaluation</td><td><code>05_performance.R</code></td><td>Three RE, three metrics and three IPS tables</td></tr><tr><td>Verification</td><td><code>06_verify.R</code></td><td>609 comparisons in verification.csv</td></tr></tbody></table></div>
+<p>Each comparison aligns rows by their identifiers. A mismatch occurs when the absolute difference divided by the larger of one and the absolute reference value exceeds 10<sup>−10</sup>.</p>
+<div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; Inspect the verification report</span><button class="copy" type="button">Copy</button></div><pre class="extra"><code>v <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="str">&quot;results/verification.csv&quot;</span>)
+<span class="fun">stopifnot</span>(<span class="fun">nrow</span>(v) <span class="op">==</span> <span class="num">609L</span>, <span class="fun">all</span>(v$mismatches <span class="op">==</span> <span class="num">0</span>))
+<span class="fun">print</span>(<span class="fun">max</span>(v$max_scaled))</code></pre></div>
+<h3>Optional extraction from fitted models</h3>
+<p>The main analysis starts from the supplied <code>data/</code> files. Researchers with the original fitted SS3 runs can use <code>preparation/rebuild_inputs.R</code> to extract the SS3 and hindcast tables and recover the OM and BM inputs. This separate step requires the study directories, the SS3 executable, <code>r4ss</code> and <code>data.table</code>. See the <a href="https://github.com/RZW-lab/SS3-model-averaging/tree/main/preparation">extraction instructions</a> for paths and input checks.</p>
+</section>
+<footer><a href="#top">Back to top ↑</a> &nbsp; · &nbsp; <a href="https://github.com/RZW-lab/SS3-model-averaging/tree/main/R">R source files</a> &nbsp; · &nbsp; <a href="https://github.com/RZW-lab/SS3-model-averaging/tree/main/data">Data dictionary</a></footer>
+</main></div><script type="application/json" id="dataset">{"labels":["M0.2 h0.7","M0.2 h0.8","M0.2 h0.9","M0.3 h0.7","M0.3 h0.8","M0.3 h0.9","M0.4 h0.7","M0.4 h0.8","M0.4 h0.9"],"w":{"EQW":[0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111,0.111111111111111],"AIC-Delta":[2.6525514200015e-05,2.62615809238423e-05,5.61545140020915e-05,0.20445579501407,0.0103848892288652,0.0081690432015134,0.773056231788011,0.0034224333051453,0.000402665853269431],"AIC-L":[0.0489958695342515,0.0488534396809576,0.0596781085315454,0.176470588235297,0.134026491952715,0.130608175473578,0.19541375872383,0.118216778236718,0.0877367896311079],"PNW-B":[0.0279455686391387,0.0664797435429415,0.117923930682141,0.0557038591013322,0.0450828326712847,0.0417390062896607,0.298219459627111,0.241459942097925,0.105445657348465],"PNW-F":[0.0223079863707644,0.0676473016238379,0.243183801641651,0.0607296188494489,0.0422641080712967,0.0453465577193568,0.25880243719643,0.170003582626917,0.0897146059002969],"PNW-CPUE":[0.0949457863809821,0.105384438663783,0.112879190554137,0.101313448608168,0.119266159110273,0.121015711367105,0.114982072872481,0.117929728799721,0.112283463643351],"PNW-AGE":[0.0600285765896373,0.0385192812188505,0.0514675855415437,0.102964863618986,0.0981573234493112,0.0886877367668231,0.170123584798956,0.262781098144951,0.127269949870941],"POW-CPUE":[0.0592197404635882,0.0926692351191027,0.0900059454030795,0.0131430552937855,0.254593919554191,0.180846980202631,0.0831845528913573,0.219694244091492,0.00664232698077278],"POW-AGE":[0.0484336590279791,0.0512436533534943,0.0750836455138559,0.178191212480142,0.154066008028045,0.144007327577927,0.11414248954782,0.134942194031594,0.0998898104391432]},"series":{"EQW":[[1562093.05384509,994671.330266055,2620822.80641626],[1562968.78159747,993815.768598346,2616312.01414402],[1558829.75606233,992882.787695565,2618340.68839087],[1559157.89724959,989730.480508886,2620542.95422756],[1552414.98262335,987109.135869778,2602511.15493895],[1548382.1819924,985362.088503167,2595690.2024217],[1550206.39717702,982048.968375523,2592980.18031846],[1542748.7977797,977459.135583963,2583031.30325323],[1524266.89365173,963530.295139529,2561428.96505845],[1502932.46777371,942534.192034956,2535047.98546031],[1470303.13485787,916908.32670711,2510949.12553831],[1434778.02285844,886211.095538582,2456228.96789228],[1412348.17787766,870748.91588954,2422810.04009469],[1394099.95107483,862757.367993367,2410453.52588942],[1377547.62882927,847707.687279469,2380488.66537843],[1354941.08144194,830798.123298356,2348005.26067049],[1338738.67673912,823354.729378863,2326902.09344074],[1338890.06002804,827917.605649,2306783.57943178],[1336441.57105397,827981.429735724,2301831.69536019],[1311056.57292587,808077.151142469,2265384.02778098],[1282909.91581039,782963.286518601,2219226.2039244],[1266367.08615473,775335.56049156,2189923.25269289],[1259208.16090448,776234.785143942,2176647.05091993],[1238182.32529338,761104.748467498,2142930.77952076],[1218764.75430952,745963.901676135,2112919.62198559],[1195805.58120235,728548.515009404,2077718.16002427],[1155088.3572889,699992.848068952,2030886.85802732],[1121837.39502981,675499.067686483,1974466.66795643],[1100950.31326708,658876.751497552,1948546.42793951],[1082953.20044304,648724.221147686,1911965.85658201],[1066032.65122974,643308.929488108,1878677.36032159],[1051030.19717841,632212.720864986,1857437.7113718],[1018602.26407374,609305.50863633,1817293.23281983],[981732.010338276,580345.121083983,1755314.68129743],[937590.123021181,554633.404584868,1707615.96117965],[938552.582861754,561739.449048807,1690696.03824757],[908757.108243088,541333.228157149,1646369.56758228],[885116.296748399,527568.801206779,1615619.74582362],[863690.044088433,508772.188001979,1576679.27322056],[848560.69659101,496676.014097829,1554059.63556556],[809048.261953617,471815.537730678,1506084.20559158],[769562.929386956,438022.261568945,1452461.6279252],[767792.314193194,450175.189254367,1420645.25810736],[746868.243466653,435117.982485522,1377497.13847818],[709731.879537929,403865.407354048,1313436.07816534],[664105.961776446,379039.461989497,1236724.10012029],[642539.174555345,369047.896336978,1192938.35575169],[617242.013164602,358101.435612964,1139962.02713661],[593702.616448125,346449.266440517,1095049.9882457],[564713.36279889,331868.732033138,1054008.68016625],[545315.250144017,315367.741194852,1012514.23146973],[532051.869241852,312753.153689989,994782.774162733],[513834.603514149,302366.511787489,956238.626130991],[502894.979337596,298122.460282312,934284.011441863],[496175.880876035,295800.435822118,900830.703782083],[482727.030222112,281712.030376032,870361.762329367],[471192.101273199,276213.83084511,855281.546605785],[464119.364606985,272698.500088691,840539.878991184],[465659.375806528,272564.619031328,840699.841547745],[476956.016376613,283423.89487804,854351.858265951],[488087.030665534,291443.996816548,863763.199058022],[494296.325532638,296553.051295308,875821.104784186],[502139.034357969,300029.540398774,883981.540779352],[510849.166773906,308681.067195888,892060.412297533],[514986.84714532,313607.00435222,890439.888403578],[519205.007266584,315908.319630213,898611.13713362],[515596.333225045,319172.900415721,892516.551800695],[506822.282399942,314422.079940958,872294.958779797],[488718.495625846,302043.532533339,844208.442025208],[469362.919597579,287741.836872032,811942.275144067],[451001.87334694,273587.573908667,790052.590026214],[432186.566971001,259678.21761019,758956.199834431],[422543.833596263,255983.497999779,740019.156053427],[406354.459784951,245618.993065302,710317.347647044]],"AIC-Delta":[[1198816.71976178,1023045.72172953,1685024.68705066],[1193565.87656803,1020992.61201298,1690673.51535057],[1192909.91166779,1018093.24181422,1686087.13059174],[1193302.94316931,1019287.32151098,1677628.15267998],[1189319.3299784,1018097.05367024,1678337.32408558],[1186904.14490384,1011228.39521419,1675586.55664582],[1182930.89748945,1011321.69395842,1670412.17206941],[1179151.88365592,1009604.65242377,1668283.24988184],[1162266.35133778,993225.917601531,1652052.71910492],[1141333.55307614,972589.902461582,1621851.9865206],[1112941.34725255,947843.284432854,1593765.56556514],[1083710.98357064,921770.812694679,1561637.14320062],[1066911.82188561,906534.87354553,1533294.689115],[1053831.0529402,892230.61509984,1515359.64065929],[1038346.19642861,880100.316035665,1495669.61062767],[1022460.5795865,866628.971969433,1467563.29013294],[1010568.03531908,855774.93469181,1459191.39733256],[1014578.57188042,856221.054799649,1462283.57454777],[1015382.99917804,857201.329271908,1454086.10602967],[994720.080505126,841140.852686273,1425213.92985706],[965650.733361143,815334.376622924,1392696.2218459],[956151.465285464,807554.497919767,1378458.249502],[952178.301896054,803385.218728259,1368893.21580558],[934799.852256677,785465.1294906,1341354.56979992],[921588.810567284,772817.044568707,1324242.54719303],[898841.203850924,753355.995578814,1293645.14493857],[866532.073541144,722946.170085275,1257700.78256885],[838929.256576311,699959.669902889,1222703.14818451],[817605.981648599,679882.036500067,1194732.91428965],[806161.043688619,669447.580645034,1175997.16100384],[797729.097613122,657750.427206843,1155252.36079759],[786737.104981281,648176.795865513,1137126.20590538],[756336.81767496,621325.346328964,1104272.80850532],[725630.248437371,592221.333512244,1063711.6902467],[695342.927589309,564938.499975813,1020937.21129467],[697259.223496296,567278.440714912,1021036.10398114],[675705.825864253,546458.078464868,985299.321294301],[657143.245170767,531086.435895915,962512.902703265],[640046.618835997,513814.334437412,940573.609820942],[622828.237091545,499060.276198694,918286.887419539],[594736.726577088,474380.379234736,885599.96953305],[557082.93634164,439583.365529888,843877.375705057],[566043.74089365,449598.353224738,839856.335636724],[547807.073261107,437463.436103035,815768.517254275],[516198.851660632,410640.400526415,774940.276242614],[483062.423300011,383163.457446722,727279.539430782],[473068.13349968,376746.814173104,705088.768988114],[461762.367961519,367718.251091289,681585.546042789],[446187.01808483,356227.344934698,657276.437204542],[429394.133032876,342806.834675191,629618.696508868],[418995.961024623,334511.07749834,609307.413785078],[415564.97163571,330764.715812852,599480.693979997],[396202.581230652,313605.634365935,575289.316129257],[385570.943277318,303916.030932159,558814.608449265],[375041.31146852,294801.337011266,547945.979890862],[356041.62712154,278768.518980423,524798.671732766],[344661.959249423,270020.018951401,511717.25083256],[339433.104872361,265210.129692307,502690.440364741],[340657.571368932,265713.999654323,503623.02921034],[352245.710398552,276247.069596027,512204.454159893],[359186.157783047,283238.81866173,521419.341687976],[364635.479904439,285819.717838608,525844.267034508],[368117.137089398,290648.626794139,531450.652393304],[376301.515596018,296254.927984603,541842.973486572],[381397.009366635,302563.824449049,545586.140023129],[382189.090027274,305456.63702832,545776.498097177],[383589.005444879,304755.259516809,544429.733648876],[376262.184052094,297483.353556151,532593.832566233],[361491.819408002,285768.294737691,512169.799945021],[344406.67588961,270898.32976358,488980.685707542],[328180.668837012,255974.064404254,469145.538123824],[312853.108130992,239901.038463601,443412.579631975],[306729.074052033,234827.044441945,433800.585058665],[292853.287547286,217561.208691985,410991.218439976]],"AIC-L":[[1439975.06848606,997632.424442554,2296803.5534416],[1437648.73063376,996141.598301446,2296064.81600924],[1437599.56390411,995873.115734588,2284463.93048787],[1430563.01440083,994818.092555963,2288052.89992203],[1427856.02445919,987728.393500046,2286662.66692526],[1431399.54118916,988451.483712549,2282393.31346025],[1427136.19381127,983041.828928272,2276567.18452132],[1420720.18148568,979365.86849996,2267156.11279513],[1407008.49455846,968120.583995449,2254465.665905],[1380151.19186155,947318.392705778,2207629.95442521],[1348772.77292281,917711.755380842,2190418.00418979],[1318851.85568667,893865.211117442,2148943.05785992],[1298703.0395102,879495.391841708,2129294.13335483],[1279296.68195544,868429.69583311,2096331.69732903],[1258442.43217773,853424.113237131,2068794.66372473],[1239107.63701427,834307.36901979,2041087.18463326],[1231759.95024738,826862.041720762,2028668.99578898],[1226106.29406829,831042.355502393,2020692.06874987],[1221441.58387084,832667.235093054,1998631.45539643],[1201701.62529564,812051.661364824,1968738.92887221],[1170143.76561797,791168.713157609,1927108.14542797],[1156693.15134812,780559.093246458,1907103.05958169],[1145429.42599838,777164.944745395,1875804.59839601],[1131515.02762954,762353.425724192,1861060.89725589],[1109961.21333308,752406.911915701,1829596.22986026],[1085570.35007289,731515.845591634,1793965.49397937],[1049482.75969977,702941.477113486,1744559.51178811],[1019450.54805737,679684.645938927,1712087.57259548],[996022.229979,665238.51269989,1688834.3952876],[975453.846013989,649599.807432027,1635908.86044768],[962715.944048629,645451.714346525,1611827.84293445],[949741.335224496,635318.229951563,1596782.30577752],[917614.202465959,610846.152071809,1553372.14698973],[883598.684441154,583863.992387793,1497588.51887458],[844698.193496996,556636.583905493,1445824.24044177],[843634.319156031,561614.838773448,1427626.73883638],[815103.884724946,537925.450015496,1389275.44381618],[793889.427275575,524458.747687688,1367458.10981053],[772247.385462613,510916.210300081,1325997.41192616],[757035.645809859,496123.514875082,1308227.49004374],[724535.810409276,469960.902207941,1268154.54572396],[685988.137170681,436585.437091068,1217856.94069308],[688651.6933769,446052.766584272,1202221.70018285],[664618.478792697,435998.617407357,1149225.70806025],[631929.833715734,404062.447618425,1095829.60905927],[592211.171911015,376696.42485795,1034824.76892092],[573354.500952356,368479.546039541,990809.416381908],[554457.158702169,358872.836221682,953003.807995678],[534081.559845706,346326.220856049,915844.282638158],[509010.679148634,330203.856617925,875078.915884365],[489785.424777067,317125.624934145,848546.106817875],[478494.560329881,316470.411261043,818744.15858049],[460860.658099508,301257.060727799,787522.121962593],[450145.19748067,297628.151825047,767352.041336927],[445853.399353984,293241.597164733,753766.996829811],[428984.096817378,281788.481273289,724831.82648318],[421423.759993174,274068.66860671,707240.720967251],[414712.773278705,269714.642691903,695284.475797096],[416131.239275247,271075.361457954,697884.860985229],[428315.847329259,282120.533044003,715211.412947478],[437895.886417645,286988.143943425,724586.430991687],[444935.342890554,294346.451803235,729777.069260764],[449270.567198079,298109.018184095,741955.994379995],[456318.088033338,305555.330704492,754230.21172616],[463206.371360619,309887.733427878,751795.564261197],[466712.479670148,314182.883560653,755728.96795079],[466129.085610887,314563.383920103,751854.733288785],[454749.397236619,309449.014531281,731566.532765899],[440183.741067646,299423.090734681,706315.917188591],[420857.748676437,282759.266076508,683510.199621926],[403377.770134997,268832.352207212,659732.903780912],[385217.752690132,255010.159541069,628330.342033027],[379974.131123975,252086.036052141,608909.293904646],[364088.959367451,237522.150360271,594228.656247795]],"PNW-B":[[1189357.02207262,960001.466615809,2361353.74831869],[1189038.42241355,954879.247338619,2353028.73062986],[1188363.69129636,956149.086160026,2359445.2828028],[1189073.87204728,954202.70862687,2352605.36288858],[1182981.36429639,950194.338573961,2343688.71023035],[1182369.59744655,949338.380735366,2346424.35791242],[1179883.60344029,944457.347544548,2339861.80135023],[1172966.40474558,941569.472217358,2322992.29481806],[1163910.14580853,926526.773460186,2303054.35653101],[1134637.92685659,906374.400925135,2284669.46090723],[1106065.06105951,882166.487750536,2245925.93203935],[1079526.40607846,855416.47562603,2213017.72567267],[1062862.65796115,841913.180002318,2184476.67840509],[1048901.66080763,827866.253942433,2160293.60603121],[1028334.99848786,813415.844374007,2125407.79265309],[1016354.50168183,801254.268283894,2089918.91363024],[1005374.83002274,789891.106215831,2077520.39983199],[1008668.26355031,793071.210329039,2053577.75992361],[1008893.96535113,795078.385380192,2053321.26559053],[990398.129689853,777206.453768482,2009092.61465255],[960401.190944302,754369.014894212,1973549.93052602],[952077.780268137,743725.661422816,1956632.92578547],[948205.064153417,744977.463720365,1932790.88344459],[930927.359349614,729199.388214123,1910684.22766986],[913833.845557816,717860.256746453,1877322.86588271],[892206.144970273,696559.249816124,1841576.66628677],[860697.530581106,666924.280296392,1796415.75555079],[836185.992153062,647751.510110162,1759721.33585747],[818510.846417241,629243.620130875,1720338.77591533],[803357.76948044,618686.246558075,1694854.15500625],[795077.11286478,610133.512313626,1657609.74317875],[784039.858355209,601050.850960132,1630058.59592489],[760885.230576461,578531.652899871,1593028.91085537],[729211.705365216,554166.540617866,1543021.41068745],[698210.718145355,525979.451039375,1492533.58368119],[700441.196116829,529458.259408813,1479124.54134089],[675939.193899811,512110.510266229,1434607.9686346],[660318.719769941,495958.931100956,1405956.20858341],[641651.449053093,481133.495632962,1371852.51964686],[626712.246428526,469146.725671064,1341287.43411884],[597105.201709442,445124.191612806,1307547.29336926],[560921.890128901,411444.301000467,1259270.84945922],[571011.536720291,423577.094788858,1241445.79111988],[549457.806113324,406362.884190271,1194870.78160635],[516312.013675603,381753.782017713,1139489.39972541],[483430.19971844,353496.955004525,1067534.88625111],[472508.088874601,346881.499541974,1028245.14863695],[459966.841962535,338306.640155148,986254.035127228],[443246.034795723,327094.342853144,943672.154808789],[425387.221386536,311466.627164279,901307.369234971],[410928.242080094,296747.657381549,876521.896126999],[408080.939906281,294939.085124734,857481.977882],[391090.651019321,282905.844513375,823060.656732702],[382759.693708057,278784.927091742,798249.465444554],[376031.25470889,276569.525532848,781837.359801306],[359331.939784616,264814.072801275,750092.4067821],[350930.67957993,257633.050637121,735834.375408009],[345127.574875529,253833.319343083,727526.226334932],[346094.329225807,254304.560768788,727406.832245399],[357921.980481685,264865.777840873,740018.995876027],[366850.639671074,272075.157147519,750367.593204047],[372454.809144045,275458.986191921,757007.563254945],[375840.693329619,282369.254224672,763591.998300096],[385801.384423315,287032.704283339,779473.988179976],[390871.932650342,293922.396475691,780363.408168587],[392739.577241685,295469.890408642,784964.392077964],[393534.067521766,296897.760152526,774672.980690975],[388497.31404379,293081.770068179,758198.59477602],[375953.334184226,281861.089496171,729629.513019808],[358159.341221718,267945.368379755,703308.117975992],[341321.378360214,252770.404175919,682362.852966378],[327010.505550662,240140.815030681,651037.439962751],[323011.958396506,236664.003352321,635381.745938416],[310126.569460267,223788.460337283,612687.267425568]],"PNW-F":[[1309452.26071308,977362.858166195,2458278.69886956],[1305262.55031651,978056.421192446,2451167.29489714],[1302149.40513646,975018.92935734,2452806.41848339],[1299397.18815536,976403.850891523,2440347.44236087],[1299083.8504341,969824.175561029,2441310.13283756],[1294190.49690473,969464.715774829,2429624.62544816],[1289908.55567859,966065.666007507,2427929.5785947],[1286280.40385464,960946.136281112,2424073.11527339],[1266920.13339358,947875.307813729,2400928.51419264],[1242371.54757129,929373.119520092,2368582.09135747],[1215190.67986436,905298.344051241,2330851.60103485],[1188399.2381861,875062.106155399,2294111.33513392],[1164529.42975688,862443.73926665,2276876.49075356],[1154450.99066964,851590.497439496,2236721.44980788],[1131971.70183834,838726.21406732,2207636.47885236],[1116772.32179939,817706.58960374,2184507.76533509],[1106882.26996294,811997.609642563,2153539.0425213],[1106562.09439692,813398.999514247,2148399.27999787],[1110783.3725006,814325.41896592,2136154.62319995],[1090753.48394457,796711.88809372,2095903.37829305],[1058140.79323762,773101.430914368,2048692.71077767],[1049547.33706252,763789.109151419,2032143.87825536],[1040847.47577446,764229.08619539,2006398.44631653],[1024970.88914883,746230.70358135,1986512.1306135],[1006193.94814083,731040.548253427,1956108.07924663],[988067.763025451,714246.747904322,1909757.52418659],[948645.467319794,686666.487860381,1871106.17635251],[923848.68669433,665587.018905547,1830978.503365],[902827.519661893,646851.635266012,1788158.78110927],[886328.874723201,639074.130736307,1765006.05658913],[880646.133273657,626450.060533338,1739115.0132256],[866801.584484451,621223.465450015,1700121.00566356],[835781.134545236,596580.447197318,1663701.04530691],[804722.018659256,568282.915104564,1610218.86271396],[773705.705930394,541901.503085326,1556328.85231385],[775047.620224033,545027.975064463,1537290.60039316],[748108.148879108,526421.425113055,1505501.82655267],[731073.721667681,512323.715394357,1470413.52114743],[711770.977240229,495465.6414445,1441618.95469754],[696638.1779077,484640.02817662,1414444.21830089],[662451.267879595,458999.942809234,1374041.76571252],[627336.983034197,424656.207639719,1333790.74367826],[634456.013749245,433031.618390506,1303714.8653302],[612804.49173805,421126.221350017,1256884.71046924],[576781.586714661,394775.299461825,1198416.40614051],[537769.706372485,365893.830651208,1126181.16013615],[526935.996110878,359134.422356007,1083704.1854535],[509191.492181975,350266.446327551,1037699.33177748],[495083.09785545,336835.650126002,1000084.28313498],[471118.359285759,321745.115773676,959977.369387098],[460649.262992634,308202.585489695,926587.719082456],[454969.351575968,305739.333451955,904320.27813904],[434991.729289717,293304.85562539,868768.218900037],[424523.767316497,289826.8958329,847356.329346303],[416066.566009512,284701.366184202,822525.985759977],[399412.741317565,273404.666859934,795685.354110825],[388605.33649625,265716.45125419,780797.208099415],[382254.94825134,262296.382243299,766249.522377302],[384691.924731366,262409.742048787,767426.915394919],[396605.99706042,272469.252594968,784722.397856291],[406229.496778976,281390.48935153,793670.679294678],[409701.95804723,284530.603660022,802830.358720752],[415877.154077683,288454.86955525,812144.009338079],[423317.058179949,297062.954082187,825041.313305426],[431367.4174379,302385.763095039,827369.796568283],[431614.663817526,304207.369838923,828240.877835021],[435150.562106759,306560.87958714,823221.40862686],[425771.763246791,300921.82693717,801807.031616007],[412461.300628289,290641.477471966,777088.351005446],[393201.893674909,274795.633559527,747352.608679326],[376846.01156988,261282.061191366,721696.922870493],[360602.127217522,248244.11999947,694702.673100482],[355654.208194834,243400.622509849,680388.128389818],[343336.532595735,229983.638005217,651243.163974155]],"PNW-CPUE":[[1535380.02337947,993099.492166026,2571856.41258078],[1533060.385525,991058.971304271,2579983.09141743],[1532305.5929801,985346.285746059,2575153.48879059],[1531922.50594233,985791.77231793,2572131.28541046],[1527146.10093328,983798.796756846,2565235.49848084],[1525026.04998233,979431.394096527,2564969.06296943],[1522455.63634324,979223.572756752,2549183.40853756],[1516301.02563125,972974.873883099,2545367.32091904],[1500632.98882848,962347.112110829,2524332.89114204],[1471038.99784501,939014.911154719,2496503.6510299],[1445365.09584073,914840.1182975,2466153.15718042],[1407291.06070257,885719.593038773,2428238.62329843],[1388637.37597486,872133.187497394,2404722.69368921],[1372003.21927564,860694.632255455,2363366.6328174],[1349829.31575993,845516.688678901,2336927.1624748],[1327188.46837206,825172.82249645,2312823.1535715],[1315841.78715314,820978.222943824,2290591.93069446],[1315706.87537059,824237.440305203,2276662.4017414],[1306395.12301674,825439.453942979,2261580.5806676],[1286092.96224163,801344.183441151,2221192.79387328],[1255283.63094876,782812.833777517,2175212.97752891],[1243670.75139271,774077.781186263,2153116.58932178],[1230528.02383536,773860.428796064,2138600.99492244],[1211875.66770723,758513.132072944,2104396.70301802],[1192358.72351418,743119.116323765,2085199.38484208],[1166287.9887004,723116.161762223,2032033.28280809],[1132303.38202792,696321.596538603,1987146.96397752],[1098801.75805403,673252.555267372,1946734.13904845],[1075170.59969014,659953.181203446,1907248.81311077],[1055830.27669882,644325.642032089,1885827.93902037],[1042408.00697058,638121.895669894,1849995.08614486],[1027219.83981348,628228.91657045,1822447.72588202],[990579.786969856,607605.957796132,1786731.96234257],[954970.951263387,580124.481074574,1716067.76244009],[917093.312735462,552033.732171084,1673353.79968319],[915970.208846838,557400.630433218,1658826.71650924],[887563.134573157,538852.197641834,1610796.23607031],[865656.336955902,525772.856634858,1583359.04946324],[849080.908407905,509066.217808149,1551915.34814411],[827888.260806546,494221.948972335,1513438.1672688],[796342.497920483,471161.163012116,1479955.2100303],[752850.710760854,436099.561905278,1423357.95733056],[752811.60543979,447477.849454768,1395888.0786626],[728505.837795141,429906.777409455,1344899.04864761],[692489.479419276,402613.752293207,1282265.57313656],[650963.667705194,377449.11587815,1214906.73155757],[626870.914229473,366203.262165272,1167019.49184999],[602450.690936223,357235.690016076,1120548.83125139],[580578.343089229,345047.103565185,1074651.95044663],[554042.714714224,331034.573106073,1028582.79928215],[532686.980334747,313991.316455367,998708.462213637],[519536.311534668,310366.801221264,975321.675006731],[499670.955239936,300346.960666221,936367.848988589],[492036.112292998,295444.93589464,906253.64791971],[485460.585185624,294240.104420847,888026.917743673],[470283.161143617,280936.941593019,855626.388280427],[462307.953549667,275697.158641404,838524.056563529],[453102.098593465,270028.461930992,822075.806253334],[456645.816646105,272520.913514315,820482.327947673],[466928.831953885,281876.513954948,840587.062150563],[477730.219093193,290030.759274313,844587.988301273],[483477.837548071,294731.325570199,859409.232475355],[491642.286955077,299866.502075235,869676.976343842],[498847.32381821,305727.314776837,872495.433449442],[504305.095176182,310939.508374174,875987.638170992],[508071.916162661,315516.48491519,879817.640688843],[508718.554580035,316513.990627493,875563.912164279],[496610.757531937,312370.770547691,850165.013396403],[482654.240846498,302284.963614606,825897.779523613],[461628.288454079,286844.644590638,799838.369966331],[442866.51857701,271106.333609656,769038.411499919],[423512.376439088,258210.467343227,737117.396433622],[416414.86616207,254921.361780419,721772.10031679],[401820.872957517,243112.282996475,694079.649078032]],"PNW-AGE":[[1224463.3451167,950613.323828857,2285234.07134265],[1228918.18538325,949798.627538939,2272296.8201214],[1224622.69461748,948290.232120339,2300996.2569138],[1223327.07465702,944778.756718748,2285905.2802722],[1221075.97917947,945630.703846715,2288164.57054322],[1216604.56206413,940066.5157117,2282334.6976934],[1212569.86364352,940287.195658591,2269818.73105574],[1205946.91040617,934728.814729173,2264969.73357904],[1194048.96121073,919536.896459705,2248532.01190099],[1168666.15862446,903824.942891112,2210578.30083041],[1143751.54130053,876279.970964174,2189259.18380859],[1112033.42831506,850840.810241711,2153063.02065513],[1094393.48411607,835484.09706507,2119087.13062215],[1083804.66181497,823520.030940793,2106745.89566824],[1062737.01865393,810236.803059325,2069186.22646359],[1045354.73588887,793061.81829358,2041616.75336442],[1038136.31791562,787283.388060568,2009535.33237211],[1041056.75902599,787698.003006598,2012029.63130882],[1041866.36586372,790052.802978278,2003645.16950647],[1022002.07090055,772121.745474961,1953702.90583106],[989997.913793525,749063.228960143,1932432.32539597],[980139.932200328,738951.603084035,1907438.34131104],[979660.057558899,738620.75896039,1891778.7033507],[958249.201763607,725689.923059986,1865562.23667727],[944313.156991869,709464.644353866,1828535.63806597],[919732.577932121,692719.234083314,1790118.44129079],[889403.224144051,663764.03190391,1750785.76230477],[863620.053478236,640598.287929837,1712007.28967531],[843708.022238346,625324.376164655,1674253.15656658],[830884.496211697,613407.929736088,1647788.46969416],[821739.136858027,607679.000780991,1629775.22856778],[809447.691627248,599672.973511033,1595834.70103114],[781628.756187286,573860.404841115,1546074.49828148],[753231.482808902,550929.252120388,1495753.30043859],[722096.205565781,523782.921734769,1449237.4048423],[720089.325355188,526995.777390207,1439683.54482574],[697634.483632982,507133.235384402,1395278.48455233],[682303.942850389,493023.924643733,1363432.39032861],[662080.61037466,478983.68882256,1335615.73788642],[647034.476524885,465168.415274158,1308570.24128654],[616830.520938257,441911.64487492,1268865.19578062],[582298.80107562,408711.943132764,1217585.90143364],[589414.090097978,418871.489417549,1203497.72078247],[568649.582864656,406462.879509626,1143574.36606954],[535278.025352992,379323.437195199,1094373.19999712],[501564.937860924,352371.839862853,1034013.0789048],[487682.340344239,345636.371479391,990020.75544509],[473544.793955067,336203.616727723,954652.880799331],[456505.27324614,325322.911463725,910309.433102951],[438272.382922661,309039.058226321,883168.389556851],[422337.279454255,294817.099777493,839686.757549543],[415951.609843873,292371.298810498,822809.033493024],[401242.385026845,279187.890744747,788746.895687853],[393093.491484034,277228.87047381,773612.268509947],[387340.036685983,275202.267269012,747632.139347716],[371785.530311419,263782.144502274,723337.636378531],[363236.890306372,257717.62436268,708084.715569907],[357522.224577881,253593.922601119,702824.662352523],[359040.716200127,255056.691925788,705767.988178165],[370541.965059462,264145.076886429,711911.036403775],[379063.393795135,272699.659820979,720160.16023688],[386132.271858448,277317.617837051,729843.242291528],[390729.939338258,280870.629947868,735571.688933681],[398011.655772384,289269.845622626,749944.916422941],[405373.044755702,294051.508190471,755789.620131827],[407792.92157433,298052.172916431,759335.049058046],[408916.905917643,298404.811446279,751137.151776149],[402503.405614306,294082.712911888,729694.865010843],[389795.88001967,285328.895497199,710026.938690763],[372558.559980538,269047.677590616,680174.654299376],[355740.011215175,256493.598390277,657915.602629342],[339472.183519053,241757.085414845,631242.167828369],[337349.525104055,240878.182230674,612279.61976979],[324443.906391727,227225.818439098,588370.411155216]],"POW-CPUE":[[1495389.23166134,1024502.37437351,2463554.3108662],[1493618.56435328,1026661.78490039,2465982.22834826],[1492611.93938845,1021513.42483734,2457165.98648659],[1490194.80785738,1024979.76649158,2459903.86843596],[1486609.5677698,1022827.33632375,2446863.27803466],[1479810.67447735,1016366.44880066,2443878.73443266],[1479664.29287007,1015651.12705568,2437127.42293977],[1470888.20166098,1012704.92579305,2431764.14781463],[1458214.26424732,998335.48751288,2412934.99733064],[1431647.89177053,976037.268493273,2390021.33209923],[1401117.08039547,950901.994129528,2346173.82713048],[1363456.74611038,924871.607257581,2305909.50084142],[1346064.54019251,907645.461204006,2285613.93089471],[1330887.75565566,893546.376525147,2254874.30531335],[1311859.78234342,881702.869314217,2228713.54254168],[1288543.03233988,864295.99808619,2206107.74728711],[1276845.1979065,856057.072363748,2179721.17632812],[1272920.49996084,860130.37596654,2172143.82772981],[1271820.4852215,856623.735359363,2147844.46698203],[1247681.35408002,842524.285089755,2111145.8084261],[1220054.82754605,818955.774279036,2077172.84318109],[1200889.28441797,809285.21124304,2052972.33731376],[1193870.16381475,807537.445330434,2027323.97534381],[1177032.33919983,788776.341631072,2009406.64813575],[1156891.55553891,774368.925021455,1963239.67651252],[1130303.44635326,756435.443559454,1930813.0096928],[1097069.85326713,726027.478712726,1888671.7343941],[1063772.33453486,702618.297037651,1842613.64974907],[1042348.47280294,687235.03853333,1815700.46741714],[1021353.64412046,677063.040679514,1777882.25605676],[1007258.8059361,664240.890872978,1750165.25049273],[994934.901965515,659744.900189493,1731715.79874492],[964167.332983573,634008.753341555,1678511.15540263],[926911.689022068,603768.171139363,1626565.50032145],[891881.139407944,576653.018058149,1577102.75035096],[887747.129149598,577531.4065841,1559236.31069732],[857914.736803816,562141.667838017,1510478.4627004],[842989.352150127,543601.839498527,1491722.67344038],[819968.094489454,529610.683885161,1448743.80896855],[801835.593037935,513377.322605466,1428311.28624598],[769786.610062412,489898.546303552,1389694.51409691],[725223.356692572,453840.500552034,1334218.15697337],[730808.700989481,464122.318048882,1315077.12696588],[704813.174421548,450078.93540155,1272966.00368637],[668614.87776956,419421.738916776,1201981.84745422],[625784.544862188,391754.756546515,1140650.95302626],[601870.042606355,383717.017910082,1086118.70964647],[583198.60284233,371652.634107731,1047365.81554929],[559850.890918905,358462.873275463,1004631.69337945],[534211.837973838,342997.231003264,965910.271512312],[508756.764019489,327286.380131185,934199.968381337],[499097.072103375,323294.81031897,917100.658782499],[480757.572414202,308843.553814767,873527.824366317],[473537.099943393,306701.288964422,848300.575129221],[467571.887072356,304322.339238382,824829.046651978],[453995.228024847,291386.600627128,801571.909620729],[446100.951060085,285132.270920351,784655.243514017],[439922.55311789,281494.616370301,773347.449174573],[442719.221400092,281510.337013593,768909.472180025],[455918.872857001,290806.814513214,781321.331233565],[467429.531235572,298377.202026116,797700.49491661],[472647.993023805,305171.503664056,806064.799025852],[481134.742880906,308562.646349373,818626.625173772],[490656.033191357,316271.130131505,823460.242605264],[495625.923005364,321186.987623608,826381.651395452],[500608.409292725,325757.912111375,829762.988030057],[499909.674101303,326540.37066811,821030.692944553],[491351.288673095,322049.437890406,800485.375679285],[477341.035053642,311050.396645622,778053.628786816],[458518.539039501,297459.773280861,748764.00199676],[440324.548983819,282354.949846236,723600.136959728],[423500.984218478,269226.480342304,690110.960151031],[418833.869940578,264396.635377865,675452.093901736],[403354.468090685,252807.465839464,643955.064397178]],"POW-AGE":[[1486521.21069666,989585.074170421,2319184.52369688],[1486625.2438152,994142.40691096,2325710.32892047],[1484046.39032496,989220.595752496,2321454.12440755],[1481254.84934764,988356.034213753,2324198.51934311],[1476897.18265069,986350.568351885,2322006.73474088],[1473332.12057864,979752.185391018,2315540.26405968],[1466436.68233324,982458.427110522,2317448.50460613],[1464714.26164681,976115.512735307,2306822.44616263],[1451312.14049218,962629.458117082,2285987.70136575],[1428089.5016961,942086.140920404,2253050.91673493],[1395858.21781477,918225.967160186,2214015.05337314],[1366400.79584475,889963.620776053,2185060.64136867],[1337122.56394616,874224.695681571,2162766.27223465],[1322988.44612994,861624.952238314,2126510.92851535],[1305787.40694374,848485.570433566,2107905.29314074],[1282668.71825006,830630.810933144,2077387.28674282],[1271067.34411591,820962.636635012,2059810.49831291],[1271077.68078116,826129.476928239,2051183.80511225],[1269181.6100902,824696.780029101,2021938.82759227],[1241315.9320559,810144.147464998,2001003.28804716],[1213324.94928921,783903.266668818,1958991.40829569],[1198962.19725083,776538.307185138,1937016.26786964],[1191053.86678702,773391.525447119,1912025.61157265],[1169237.54081551,760086.71561868,1888603.95609808],[1149564.97569402,745129.056077987,1864804.0289619],[1125950.59534162,724576.156056852,1822568.20188707],[1086338.81525005,698710.654169762,1767687.30488389],[1054736.08604409,678410.380080673,1745284.55847609],[1031128.29783921,657842.609231603,1700629.55918932],[1012267.87868527,643064.938357731,1670506.5425757],[1000193.57639167,639062.680802296,1645164.96338292],[985454.874495713,633477.58447239,1623950.32525442],[953066.829206654,610189.786841214,1579376.61921805],[918509.577662233,582255.264682906,1532509.86508186],[882697.498139417,555462.699809992,1474978.253646],[875549.436076283,556889.296721417,1461324.54044909],[847029.92692035,539368.147874971,1417856.95467407],[826277.120887127,525941.783050259,1385193.4825008],[804846.992331516,508256.091402465,1359596.47416147],[789698.89231218,495936.148528132,1329419.68400558],[758344.307657581,472557.370198601,1286054.07894575],[715420.479251255,436157.043798059,1250026.1550327],[716005.139190206,448674.97171853,1212775.25883602],[694417.537974772,430498.876527671,1171032.35202153],[658338.420128214,403188.776329602,1117899.19066192],[618205.087342417,376691.618300208,1059435.44697039],[598007.486229351,368051.645041219,1016471.94537932],[577615.905373941,357362.394533542,971353.711820663],[554434.560391098,345386.157408812,935552.503635965],[529150.717058257,329768.123628334,897066.147795993],[507391.551109257,315708.799892869,867720.869166032],[497833.754461352,311844.814773774,841141.701235276],[479180.024052889,298249.065384618,807047.946029597],[469399.971116009,296289.326714494,788423.167072948],[462126.85664981,294629.928403301,771159.522848415],[446544.2115466,281149.852046916,739186.576175767],[438740.790444466,274562.446055605,721187.711568952],[431324.361360881,270899.850924934,712792.139677206],[431225.857465391,270865.617975013,720249.841738737],[444277.567921076,281504.972222179,726932.547148837],[456379.833583254,290227.780063578,741149.768002364],[461428.336204959,294577.810082241,755060.061704832],[470158.829263552,299327.581752344,754791.146716667],[478141.939372966,306216.309920202,765487.370850067],[483556.893253006,312497.381347064,769061.515777396],[484437.373688701,315560.252013598,774237.237180055],[483713.594336399,317834.119243787,765379.610887581],[473002.32199147,311060.390754217,749795.130902771],[457349.144865289,301437.436887219,721241.336380626],[439493.360379926,285024.148901403,691174.576352972],[419770.244999269,271266.016690919,671068.02292258],[401276.845695623,257145.494620026,641062.872310511],[394700.697664405,255775.219702272,624644.727700398],[378927.134944525,243068.442672256,605227.274564132]]},"truth":[1732357.37562124,1730994.16197303,1729514.13244032,1726690.60404524,1722967.48241297,1718898.3637878,1712341.29590546,1702266.13850694,1681913.07420656,1653473.80916263,1621520.98061752,1583020.50258193,1558262.5006606,1534260.36056062,1505151.66699552,1483574.02228072,1479511.27585346,1503031.17424271,1516733.45673115,1485881.10938409,1439469.66190817,1416720.97032886,1406249.37448179,1372487.51060952,1351077.65047912,1315753.88225002,1270574.2744873,1228538.69671218,1218113.37123645,1211925.54940325,1202714.40262145,1182276.40213904,1147588.76292283,1112162.92049621,1080763.78252427,1085879.59875412,1080096.10476522,1073516.8838454,1050196.2407596,1007984.96696696,960517.400610068,920846.975306864,909909.382296932,850160.937991165,790712.002824362,744510.13922815,725097.931323185,703941.007408237,675510.211534582,661652.933648903,674612.966730476,672533.664797226,635737.537560019,621276.670359059,612413.729348346,582151.504968149,550500.691187953,525703.345320628,515128.308036647,517124.616845825,509991.802429697,509878.580027225,511902.284853539,524743.69350203,535647.931293388,547213.339333987,564033.422731474,590489.263384656,594017.956029458,571509.045520059,547246.825175101,525441.07722504,523001.688208579,517504.064416633]}</script><script>const $=id=>document.getElementById(id)
+const menu=$('menu'), side=document.querySelector('aside')
+menu.onclick=()=>menu.setAttribute('aria-expanded',side.classList.toggle('expanded'))
+side.addEventListener('click',e=>{if(e.target.closest('a')){side.classList.remove('expanded');menu.setAttribute('aria-expanded',false)}})
+const links=[...document.querySelectorAll('nav a')]
+function update(){
+ const active=links.filter(a=>$(a.hash.slice(1)).getBoundingClientRect().top<115).pop()||links[0]
+ links.forEach(a=>a.classList.toggle('on',a===active))
+ $('progress').style.width=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+'%'
+}
+addEventListener('scroll',update,{passive:true});update()
+document.querySelectorAll('button.copy').forEach(b=>b.onclick=async()=>{
+ const el=b.parentElement.nextElementSibling
+ try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}
+ catch{const r=document.createRange(),s=getSelection();r.selectNodeContents(el);s.removeAllRanges();s.addRange(r);b.textContent=document.execCommand('copy')?'Copied':'Ctrl+C'}
+ setTimeout(()=>b.textContent='Copy',1600)
+})
+$('download').onclick=()=>{
+ const a=document.createElement('a')
+ const script=[...document.querySelectorAll('pre.demo')].map(x=>x.textContent).join('\n\n')+'\n'
+ a.href=URL.createObjectURL(new Blob([script],{type:'text/plain;charset=utf-8'}))
+ a.download='SS3_walkthrough.R';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+$('print').onclick=()=>window.print()
+const data=JSON.parse($('dataset').textContent),methods=Object.keys(data.w)
+const fmt=x=>Math.round(x).toLocaleString('en-US')
+function weights(){
+ const w=data.w[$('wm').value], mx=Math.max(...w)
+ $('bars').innerHTML=w.map((v,i)=>'<div class="wrow"><span>'+data.labels[i]+'</span><div class="track"><div class="fill" style="width:'+100*v+'%"></div></div><span>'+(100*v).toFixed(2)+'%</span></div>').join('')
+}
+$('wm').onchange=weights;weights()
+let idx=73
+function plot(){
+ const s=data.series[$('sm').value],t=data.truth
+ const width=Math.max(280,Math.round($('chart').clientWidth)), h=width<480?222:265
+ const l=47, right=18,top=14, bottom=32, dx=(width-l-right)/73
+ const step=0.5, max=Math.ceil(Math.max(...s.map(d=>d[2]),...t)/1e6/step)*step
+ const x=i=>l+dx*i,y=v=>top+(h-top-bottom)*(1-v/1e6/max)
+ let lines=''
+ for(let j=0;j<=max;j+=step)lines+='<path d="M'+l+' '+y(j*1e6)+' H'+(width-right)+'" stroke="#dce5e6"/><text x="'+(l-9)+'" y="'+(y(j*1e6)+4)+'" text-anchor="end">'+j.toFixed(1)+'</text>'
+ for(let j of (width<500?[0,25,50,73]:[0,10,20,30,40,50,60,73]))lines+='<text x="'+x(j)+'" y="'+(h-8)+'" text-anchor="middle">'+(1950+j)+'</text>'
+ const pts=arr=>arr.map((v,i)=>x(i)+','+y(v))
+ let band=pts(s.map(d=>d[1])).concat(pts(s.map(d=>d[2])).reverse()).join(' ')
+ $('chart').innerHTML='<svg width="'+width+'" height="'+h+'" font-size="12" fill="#4c636c" role="img" aria-label="Spawning stock biomass from 1950 to 2023">'+lines+'<polygon points="'+band+'" fill="#cce8e6"/><polyline points="'+pts(s.map(d=>d[0])).join(' ')+'" fill="none" stroke="#086963" stroke-width="2.3"/><polyline points="'+pts(t).join(' ')+'" fill="none" stroke="#a74c28" stroke-width="2.2" stroke-dasharray="6 4"/><path id="line" stroke="#475c68" stroke-dasharray="2 3"/><circle id="dot" r="4.7" fill="#066961" stroke="white" stroke-width="1.5"/></svg>'
+ function show(i){
+   idx=Math.max(0,Math.min(73,i))
+   $('line').setAttribute('d','M'+x(idx)+' '+top+'V'+(h-bottom))
+   $('dot').setAttribute('cx',x(idx));$('dot').setAttribute('cy',y(s[idx][0]))
+   $('readout').textContent=(idx+1950)+'  ·  Median '+fmt(s[idx][0])+'  ·  80% interval ['+fmt(s[idx][1])+', '+fmt(s[idx][2])+']  ·  OM '+fmt(t[idx])
+   $('chart').setAttribute('aria-valuenow',idx+1950)
+   $('chart').setAttribute('aria-valuetext',$('readout').textContent)
+ }
+ show(idx)
+ $('chart').onpointermove=$('chart').onpointerdown=e=>show(Math.round((e.clientX-$('chart').getBoundingClientRect().left-l)/dx))
+ $('chart').onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();show(e.key==='Home'?0:e.key==='End'?73:idx+(e.key==='ArrowLeft'?-1:1))}}
+}
+$('sm').onchange=plot;plot();addEventListener('resize',plot)
+addEventListener('beforeprint',plot);addEventListener('afterprint',plot)
+</script></body></html>

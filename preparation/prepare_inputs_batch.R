@@ -18,7 +18,7 @@ read_truth <- function(home) {
   data.frame(target, truth)
 }
 
-# 03 Use replacement replicate 114 for Scenario2 sim48
+# 03 Match simulation directories and verify the inputs
 jobs <- expand.grid(sim = 1:100, scenario = paste0("Scenario", 1:3), stringsAsFactors = FALSE)
 jobs$source <- file.path(root, jobs$scenario)
 jobs$source[jobs$scenario == "Scenario2" & jobs$sim == 48] <- replacement

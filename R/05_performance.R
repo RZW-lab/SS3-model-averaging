@@ -3,7 +3,7 @@ nominal <- 0.80
 scenarios <- paste0("Scenario", 1:3)
 
 for (scenario in scenarios) {
-  # 02 Read the operating model truth and benchmark including the replacement for Scenario2 sim48
+  # 02 Read the operating model truth and benchmark
   om <- read.csv(file.path(data_dir, scenario, "OM.csv"))
   bm <- read.csv(file.path(data_dir, scenario, "BM.csv"))
   bm$method <- "BM"

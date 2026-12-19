@@ -1,6 +1,6 @@
 # Analytical inputs
 
-The study has 100 simulations in each of Scenario1, Scenario2 and Scenario3. All three folders use the same schema. Each simulation pairs nine candidate models by the exact `model` identifier. Scenario2 sim048 already represents replacement simulation 114.
+Each of the three scenarios contains 100 replicates. Within each replicate, the `model` identifier links the nine candidates across the SS3 and hindcast tables.
 
 | Path within each scenario | Content |
 | --- | --- |
@@ -21,14 +21,14 @@ The study has 100 simulations in each of Scenario1, Scenario2 and Scenario3. All
 
 The forecast origin is 2022 minus the peel number. One-step targets cover 2013–2022. Two- and three-step targets cover 2018–2022. The main weighting analysis uses the ten one-step years.
 
-- `retro` holds ten paired endpoints per candidate for the two retrospective ratios. Use one signed value of `rho_B_used` and `rho_F_used` per model. They preserve the original scores where later refitting changed the endpoints slightly.
+- `retro` holds ten paired endpoints per candidate for the two retrospective ratios. Use one signed value of `rho_B_used` and `rho_F_used` per model. These fields contain the scores used for weighting.
 - `hind_cpue` contains observed indices and predicted CPUE by fleet, year and horizon.
 - `hind_age` gives mean catch age over ages 1–10 for fleet 3 under the full and peeled models.
 - `hind_CAAL` contains fleet 3 observed counts and predicted probabilities for ages 0–10 by length, year and horizon.
-- `training` provides the mean absolute annual difference through 2012. Two CPUE scales are shared across candidates and nine age scales are model-specific. The original ten-year one-step age MAE is supplied for age rows. Retaining the archived precision matters for numerical optimization.
+- `training` provides the mean absolute annual difference through 2012. Two CPUE scales are shared across candidates and nine age scales are model-specific. The original ten-year one-step age MAE is supplied for age rows. Use the stored precision for optimization.
 
 ## Common files
 
-`base_counts.csv` contains the original random-stream allocation for three paired sampling methods. Each row is keyed by scenario, replicate and candidate. The counts preserve the order of random draws when the number of draws based on the current weights changes. The current weights are calculated from the analytical inputs.
+`base_counts.csv` contains the original random-stream allocation for three paired sampling methods. Each row is keyed by scenario, replicate and candidate. The counts preserve the order of random draws when the number of draws based on the current weights changes. The weights are estimated independently from the analytical inputs.
 
-`manifest.csv` lists the relative paths and MD5 checksums of the 607 analytical input files. It detects accidental changes before the pipeline starts.
+`manifest.csv` lists the relative paths and MD5 checksums of the 607 analytical input files. The pipeline verifies these checksums before estimation.

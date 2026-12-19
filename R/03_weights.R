@@ -44,7 +44,7 @@ model_weights <- function(scenario, sim) {
   pnw_age <- normalize(age$scale / age$age_mae_10y_h1)
 
   # 06 Optimize regularized weights using a softmax transformation
-  fit_pow <- function(loss, method, maxit = 100L) {
+  fit_pow <- function(loss, method, maxit = 1000L) {
     softmax <- function(theta) {
       z <- c(0, theta)
       normalize(exp(z - max(z)))
@@ -69,7 +69,7 @@ model_weights <- function(scenario, sim) {
   s <- max(sum(q * abs(drop(B %*% eqw) - b)), 1e-8)
   B <- B / s
   b <- b / s
-  pow_cpue <- fit_pow(function(w) sum(q * abs(drop(B %*% w) - b)), "POW-CPUE")
+  pow_cpue <- fit_pow(function(w) sum(q * abs(drop(B %*% w) - b)), "POW-CPUE", maxit = 1000L)
 
   # 08 Minimize conditional age composition loss
   ca <- subset(Hindcast$hind_CAAL, horizon == 1)
@@ -92,7 +92,7 @@ model_weights <- function(scenario, sim) {
   weights
 }
 
-# 10 Export one weight table per simulation using the replacement already stored as Scenario2 sim048
+# 10 Export one weight table per simulation
 log_file <- file.path(out_dir, "iteration_limits.csv")
 writeLines("scenario,sim,method,maxit", log_file)
 for (scenario in scenarios) {
