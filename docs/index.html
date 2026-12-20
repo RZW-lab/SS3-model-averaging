@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Model averaging in Stock Synthesis assessments | Annotated R guide</title>
+<title>Model weighting in Stock Synthesis assessments | Annotated R guide</title>
 <style>
 .design{margin:23px 0 20px;border-block:1px solid #b6cac9;padding:15px 0 12px}
 .design .ruler,.design .mr{display:grid;grid-template-columns:111px minmax(0,1fr) 97px;align-items:center;gap:22px}
@@ -78,6 +78,7 @@ details .block{margin:0;border:0;border-top:1px solid var(--rule);border-radius:
 details pre:not(.out){max-height:62vh}
 summary{font-weight:600;font-size:15px;cursor:pointer;color:var(--green);padding:12px 15px}
 summary:hover{background:#eff7f5}
+.design-notes{padding:0 16px 6px}
 table{border-collapse:collapse;width:100%;font-size:14.5px;text-align:left;font-variant-numeric:tabular-nums}
 td,th{border-bottom:1px solid var(--rule);padding:10px 11px;vertical-align:top}
 th{background:#edf4f3;color:#214e51;white-space:nowrap}
@@ -130,26 +131,27 @@ pre,pre.out,details pre:not(.out){max-height:none;white-space:pre-wrap;overflow-
 <path d="M1 33 C11 33 12 4 23 4 S34 33 48 33" fill="#d8efea" stroke="#086963" stroke-width="2"/>
 <path d="M5 33 C19 33 21 12 33 12 S43 33 54 33" fill="none" stroke="#b45930" stroke-width="2"/>
 <path d="M1 34 H54" stroke="#172f3b" stroke-width="1.5"/></svg>SS3 analysis</a>
-<h4>Contents</h4><nav id="toc"><a href="#start"><small>01</small>Study design</a><a href="#inputs"><small>02</small>Analytical inputs</a><a href="#weights"><small>03</small>Model weights</a><a href="#average"><small>04</small>Model averaging</a><a href="#evaluate"><small>05</small>Performance</a><a href="#replicate"><small>06</small>Full reproduction</a></nav>
+<h4>Contents</h4><nav id="toc"><a href="#start"><small>01</small>Compare weights</a><a href="#inputs"><small>02</small>R example and inputs</a><a href="#weights"><small>03</small>Weighting methods</a><a href="#average"><small>04</small>Model averaging</a><a href="#evaluate"><small>05</small>Performance</a><a href="#replicate"><small>06</small>Full reproduction</a></nav>
 <div class="tools">
 <a href="https://github.com/RZW-lab/SS3-model-averaging"><svg viewBox="0 0 20 20"><path d="M11 3h6v6M17 3 8 12M8 4H3v13h13v-5"/></svg>GitHub repository</a>
 <button id="print"><svg viewBox="0 0 20 20"><path d="M5 7V2h10v5M5 14H2V7h16v7h-3M5 11h10v7H5Z"/></svg>Print or save PDF</button>
 </div></aside>
-<main><header><div class="kicker">Atlantic yellowfin tuna &nbsp; / &nbsp; Annotated R guide</div>
-<h1>Model averaging in Stock&nbsp;Synthesis assessments</h1>
-<p class="lede">We compared nine weighting schemes to assess how the position of true natural mortality within the candidate range affects ensemble performance.</p>
-<div class="actions"><button class="primary" id="download">Download R example &nbsp; ↓</button><a href="#replicate">Run all 300 replicates →</a><a href="#example">Start the example</a></div></header>
-<section id="start"><h2><span>01</span>Study design</h2>
-<p>The operating model (OM) is based on the 2024 assessment of Atlantic yellowfin tuna (<i>Thunnus albacares</i>). It represents four fleets at annual time steps from 1950 to 2022. Natural mortality (<i>M</i>) is constant across ages and years. Beverton–Holt steepness (<i>h</i>) is 0.77 in every scenario.</p>
+<main><header><div class="kicker">Fisheries stock assessment &nbsp; / &nbsp; Annotated R guide</div>
+<h1>Model weighting in Stock&nbsp;Synthesis assessments</h1>
+<p class="lede">How much weight should each model receive? We compare equal, information-theoretic and predictive weighting in a simulated assessment of Atlantic yellowfin tuna.</p>
+<div class="actions"><button class="primary" id="download">Download R example &nbsp; ↓</button><a href="#weights">How weights are calculated →</a><a href="#example">Run the example</a></div></header>
+<section id="start"><h2><span>01</span>Compare weights</h2>
+<p>The nine candidate models differ in natural mortality and steepness. Equal weighting gives each model 11.1%. In this example, AIC-Δ gives one model 77.3%. Select a scheme to see how the weights change.</p>
+<figure><div class="fighead"><strong>Candidate model weights</strong><select aria-label="Weighting method for the bar chart" id="wm"><option>EQW</option><option selected>AIC-Delta</option><option>AIC-L</option><option>PNW-B</option><option>PNW-F</option><option>PNW-CPUE</option><option>PNW-AGE</option><option>POW-CPUE</option><option>POW-AGE</option></select></div><div id="bars"></div><figcaption><b>Figure 1</b> Scenario 1, replicate 1. Each bar shows the weight assigned to one combination of natural mortality (<i>M</i>) and stock–recruit steepness (<i>h</i>).</figcaption></figure>
+<details><summary>Simulation design and benchmark</summary><div class="design-notes">
+<p>The nine models combine three values of <i>M</i> (0.2, 0.3 and 0.4 yr⁻¹) with three values of <i>h</i> (0.7, 0.8 and 0.9). The operating model (OM) used <i>h</i> = 0.77 and a true <i>M</i> near the centre or either end of the candidate range.</p>
 <div class="design" role="group" aria-label="True natural mortality within the candidate range">
 <div class="ruler"><span>Scenario</span><div><span>0.20</span><span>0.30</span><span>0.40</span></div><span>OM <i>M</i> (yr⁻¹)</span></div><div class="mr"><span>Scenario 1</span><div class="rail" aria-hidden="true"><i style="left:0"></i><i style="left:50%"></i><i style="left:100%"></i><div class="omval" style="--at:60%"></div></div><b>0.32</b></div><div class="mr"><span>Scenario 2</span><div class="rail" aria-hidden="true"><i style="left:0"></i><i style="left:50%"></i><i style="left:100%"></i><div class="omval" style="--at:10%"></div></div><b>0.22</b></div><div class="mr"><span>Scenario 3</span><div class="rail" aria-hidden="true"><i style="left:0"></i><i style="left:50%"></i><i style="left:100%"></i><div class="omval" style="--at:90%"></div></div><b>0.38</b></div><small>Circles mark the three candidate values of <i>M</i>. Diamonds mark the OM values. All three lie within the candidate range.</small></div>
-<p>True <i>M</i> lay near the centre of the candidate range in Scenario 1 and near the lower and upper bounds in Scenarios 2 and 3, respectively. Unfished recruitment (<i>R</i><sub>0</sub>) was 28,220, 28,495 and 28,220 in model units. The 100 replicates within each scenario shared the same population trajectory.</p>
-<h3>1.1 &nbsp; Candidate models and benchmark</h3>
-<p>Each replicate has nine Stock Synthesis (SS3) estimation models. The candidate grid crosses <i>M</i> = 0.2, 0.3 and 0.4 yr⁻¹ with <i>h</i> = 0.7, 0.8 and 0.9. All other model specifications are common to the nine candidates.</p>
-<p>We fitted a separate <strong>benchmark model (BM)</strong> to each replicate with <i>M</i> and <i>h</i> fixed at their true values. The benchmark serves only as a comparator when evaluating the nine weighting schemes.</p>
-<h3 id="example">1.2 &nbsp; Run the example</h3>
-<p>Download the <a href="https://github.com/RZW-lab/SS3-model-averaging/archive/refs/heads/main.zip">repository</a>, extract it and open <code>SS3-model-averaging.Rproj</code> in RStudio. The example uses packages distributed with R. The reference environment is R 4.5.2 on Windows.</p>
-<p>Run the downloaded R script from the project root or execute blocks 01–13 in order, including the expandable definitions. Blocks 01–12 analyse one replicate. Block 13 compares all three scenarios using archived estimates. The example writes to a temporary directory.</p>
+<p>Each scenario included 100 replicates. A separate benchmark model (BM) used the true values of <i>M</i> and <i>h</i> and served only as a comparator.</p></div></details>
+</section>
+<section id="inputs"><h2 id="example"><span>02</span>R example and inputs</h2>
+<p>Extract the <a href="https://github.com/RZW-lab/SS3-model-averaging/archive/refs/heads/main.zip">repository</a> and run the downloaded R example from the project root, or run blocks 01–13 in order. The example uses the supplied Stock Synthesis (SS3) estimates and hindcasts.</p>
+<details><summary>01 · Select a scenario and replicate in R</summary>
 <div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 01 · Select Scenario 1, replicate 1</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Set up one replicate in a temporary output directory</span>
 <span class="fun">stopifnot</span>(<span class="fun">file.exists</span>(<span class="str">&quot;SS3-model-averaging.Rproj&quot;</span>), <span class="fun">dir.exists</span>(<span class="str">&quot;data&quot;</span>))
 scenario <span class="op">&lt;-</span> <span class="str">&quot;Scenario1&quot;</span>
@@ -162,10 +164,9 @@ id <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="s
 file_id <span class="op">&lt;-</span> <span class="fun">sprintf</span>(<span class="str">&quot;sim%03d.RData&quot;</span>, sim)
 ref_dir <span class="op">&lt;-</span> <span class="fun">file.path</span>(<span class="str">&quot;reference&quot;</span>, scenario)
 om <span class="op">&lt;-</span> <span class="fun">read.csv</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;OM.csv&quot;</span>))</code></pre></div>
-<p>Change <code>scenario</code> and <code>sim</code> in R to explore other replicates. The interactive figures on this page use Scenario 1, replicate 1.</p>
-</section>
-<section id="inputs"><h2><span>02</span>Analytical inputs</h2>
-<p>Use the scenario, replicate number and full model identifier to match inputs. For example, <code>sim1_M0.2H0.7</code> identifies the candidate with <i>M</i> = 0.2 yr⁻¹ and <i>h</i> = 0.7 in replicate 1. The same identifier occurs in each scenario.</p>
+</details>
+<p>The figures show Scenario 1, replicate 1. Change <code>scenario</code> and <code>sim</code> in R to explore another replicate. Match the SS3 and hindcast data by model identifier within each replicate.</p>
+<details><summary>02 · Inspect the inputs in R</summary>
 <div class="block"><div class="codehead"><span>R &nbsp; / &nbsp; 02 · Inspect the two RData objects</span><button class="copy" type="button">Copy</button></div><pre class="demo"><code><span class="cm"># Read the paired inputs and check the model identifiers</span>
 <span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;SS3&quot;</span>, file_id))
 <span class="fun">load</span>(<span class="fun">file.path</span>(data_dir, scenario, <span class="str">&quot;Hindcast&quot;</span>, file_id))
@@ -176,12 +177,12 @@ models <span class="op">&lt;-</span> SS3$model_info$model
 <span class="fun">print</span>(<span class="fun">sapply</span>(Hindcast, nrow))</code></pre><div class="outputhead">Output</div><pre class="out">   model_info       likelihood       timeseries reference_points      correlation
                9                9              666                9              657
     retro hind_cpue  hind_age hind_CAAL  training
-       90       360       180      7425        11</pre></div>
+       90       360       180      7425        11</pre></div></details>
 <div class="tbl"><table><thead><tr><th>Source</th><th>Role in the analysis</th></tr></thead><tbody><tr><td><code>SS3$model_info</code><br><code>SS3$likelihood</code></td><td>Model identifiers, parameter counts and negative log likelihoods (NLL) for the Akaike information criterion (AIC).</td></tr><tr><td><code>SS3$timeseries</code><br><code>SS3$reference_points</code><br><code>SS3$correlation</code></td><td>Annual estimates, reference points, standard deviations and correlations for uncertainty propagation.</td></tr><tr><td><code>Hindcast$retro</code></td><td>Ten retrospective peels per model and the archived Mohn’s ρ values.</td></tr><tr><td><code>Hindcast$hind_cpue</code><br><code>Hindcast$hind_age</code><br><code>Hindcast$hind_CAAL</code></td><td>Catch per unit effort (CPUE), mean catch age and conditional age-at-length counts and probabilities (CAA, stored in <code>hind_CAAL</code>).</td></tr><tr><td><code>Hindcast$training</code></td><td>Fleet-specific CPUE scales, model-specific age scales and one-step mean absolute errors in age.</td></tr><tr><td><code>OM.csv</code> and <code>BM.csv</code></td><td>Operating model (OM) truth for each quantity and year, and benchmark model (BM) estimates for each replicate.</td></tr></tbody></table></div>
-<p>Spawning stock biomass (SSB) is recorded at the start of each year in model biomass units. The analysis uses the annual biomass-based exploitation rate (<i>F</i>) for 1950–2022. SSB at the start of 2023 reflects exploitation during 2022. Each method therefore yields 74 SSB estimates, 73 <i>F</i> estimates and two terminal ratios relative to maximum sustainable yield (MSY) reference points.</p>
+<p>We evaluated annual spawning stock biomass (SSB), fishing mortality (<i>F</i>) and their terminal ratios relative to maximum sustainable yield (MSY) reference points. The terminal ratios use <i>F</i> in 2022 and SSB at the start of 2023.</p>
 </section>
-<section id="weights"><h2><span>03</span>Model weights</h2>
-<p>Equal, AIC and predictive normalized weighting (PNW) convert individual model scores <i>s</i><sub>m</sub> into weights. Predictive optimized weighting (POW) estimates the weights jointly from the combined predictions.</p>
+<section id="weights"><h2><span>03</span>Weighting methods</h2>
+<p>Equal, AIC and predictive normalized weighting (PNW) assign each model a score <i>s</i><sub>m</sub> and normalize the scores to sum to one. Predictive optimized weighting (POW) chooses weights jointly to minimize the loss of the combined predictions, with a penalty towards equal weights.</p>
 <div class="formula">w<sub>m</sub> = s<sub>m</sub> / ∑<sub>j</sub> s<sub>j</sub></div>
 <h3>3.1 &nbsp; Equal and AIC weights</h3>
 <p>Equal weighting (EQW) gives each candidate a weight of 1/9. For the information-theoretic schemes, AIC = 2(NLL + <i>k</i>), where <i>k</i> is the number of estimated parameters. All candidates have 112 estimated parameters. Let Δ<sub>m</sub> = AIC<sub>m</sub> − min<sub>j</sub> AIC<sub>j</sub>.</p>
@@ -200,8 +201,8 @@ i <span class="op">&lt;-</span> <span class="fun">order</span>(delta)[<span clas
 1 sim1_M0.4H0.7  0.00   0.77306 0.19541
 2 sim1_M0.3H0.7  2.66   0.20446 0.17647
 3 sim1_M0.3H0.8  8.62   0.01038 0.13403</pre></div>
-<p>In Scenario 1, replicate 1, the model with <i>M</i> = 0.4 yr⁻¹ and <i>h</i> = 0.7 receives 77.31% of the weight under AIC-Delta and 19.54% under AIC-L. AIC-L limits the ratio of the largest to the smallest weight to four and assigns equal weights when all AIC values coincide.</p>
-<h3>3.2 &nbsp; Retrospective and predictive weights</h3>
+<p>AIC-Δ concentrates weight on models with the lowest AIC. AIC-L limits the ratio of the largest to the smallest weight to four. Both schemes give equal weights when all AIC values coincide.</p>
+<h3>3.2 &nbsp; Predictive normalized weighting</h3>
 <p><strong>Retrospective consistency.</strong> Mohn’s ρ measures the mean signed relative change in a stock-status ratio across ten retrospective peels. Each peel is compared with the full-data estimate for the same year. PNW-B uses SSB/SSB<sub>MSY</sub> and PNW-F uses <i>F</i>/<i>F</i><sub>MSY</sub>.</p>
 <p>The score is the reciprocal of the absolute value of ρ. The weighting script uses the archived values <code>rho_B_used</code> and <code>rho_F_used</code>.</p>
 <div class="formula">ρ<sub>m</sub> = (1/10) ∑<sub>k</sub> (X<sub>mk, reduced</sub> − X<sub>mk, full</sub>) / X<sub>mk, full</sub> &nbsp; &nbsp; s<sub>m</sub> = 1 / |ρ<sub>m</sub>|</div>
@@ -227,7 +228,7 @@ pnw <span class="op">&lt;-</span> <span class="fun">cbind</span>(B = <span class
              AGE = <span class="fun">normalize</span>(age$scale / age$age_mae_10y_h1))
 <span class="fun">print</span>(<span class="fun">setNames</span>(models[<span class="fun">apply</span>(pnw, <span class="num">2</span>, which.max)], <span class="fun">colnames</span>(pnw)))</code></pre><div class="outputhead">Output</div><pre class="out">              B               F            CPUE             AGE
 &quot;sim1_M0.4H0.7&quot; &quot;sim1_M0.4H0.7&quot; &quot;sim1_M0.3H0.9&quot; &quot;sim1_M0.4H0.8&quot;</pre></div>
-<h3>3.3 &nbsp; Optimizing a combined prediction</h3>
+<h3>3.3 &nbsp; Predictive optimized weighting</h3>
 <p>POW-CPUE evaluates the mean of the two fleet-specific MASE values after pooling the CPUE predictions. POW-AGE pools the predicted age probabilities within each year and length class, then scores the observed fleet 3 counts at ages 0–10 using multinomial log loss (MLL).</p><div class="formula">MLL(w) = −(1/C) ∑<sub>c,a</sub> n<sub>ca</sub> log(∑<sub>m</sub> w<sub>m</sub> p<sub>mca</sub>)</div><p>Here <i>C</i> is the number of sampled year–length cells, <i>n</i><sub>ca</sub> is the observed count at age <i>a</i> in cell <i>c</i>, and <i>p</i><sub>mca</sub> is the corresponding probability under model <i>m</i>.</p>
 <div class="formula">J(w) = L(w) / max[L(u), 10<sup>−8</sup>] + 0.1 ∑<sub>i</sub> (w<sub>i</sub> − u<sub>i</sub>)² / (1 − 1/9)</div>
 <p><i>L</i> denotes the pooled prediction loss and <i>u</i> the equal-weight vector. The quadratic penalty favours weights near <i>u</i>. A softmax transformation maps eight free parameters and one fixed zero to nine weights. Both schemes start at equal weights and use BFGS with a maximum of 1,000 iterations.</p>
@@ -336,8 +337,7 @@ wf <span class="op">&lt;-</span> <span class="fun">file.path</span>(scenario, <s
         1         1         1         1         1         1         1         1
   POW-AGE
         1</pre></div>
-<p>Each column sums to one. Select a scheme to compare the allocation of weight across candidates.</p>
-<figure><div class="fighead"><strong>Candidate model weights</strong><select aria-label="Weighting method for the bar chart" id="wm"><option>EQW</option><option selected>AIC-Delta</option><option>AIC-L</option><option>PNW-B</option><option>PNW-F</option><option>PNW-CPUE</option><option>PNW-AGE</option><option>POW-CPUE</option><option>POW-AGE</option></select></div><div id="bars"></div><figcaption><b>Figure 1</b> Scenario 1, replicate 1. Each row represents one combination of natural mortality and steepness. The horizontal scale ranges from 0 to 100%.</figcaption></figure>
+<p>Each column gives the weights for one scheme and sums to one. <a href="#start">Compare the weights in Figure 1</a>.</p>
 </section>
 <section id="average"><h2><span>04</span>Model averaging</h2>
 <h3>4.1 &nbsp; Point estimates and allocation of draws</h3>
