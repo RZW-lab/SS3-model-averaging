@@ -2,11 +2,13 @@
 
 **[Read the annotated R guide](https://rzw-lab.github.io/SS3-model-averaging/)** · [Data dictionary](data/README.md) · [Input preparation](preparation/README.md)
 
-We compare nine ensemble weighting schemes using a simulation based on the 2024 Atlantic yellowfin tuna (*Thunnus albacares*) assessment. The workflow starts from archived Stock Synthesis (SS3) estimates and conditional hindcasts.
+We compared nine ways of weighting stock assessment models in a simulation based on the 2024 Atlantic yellowfin tuna (*Thunnus albacares*) assessment. We examined how accuracy, bias and interval coverage varied with the position of true natural mortality within the candidate range.
+
+The supplied Stock Synthesis (SS3) estimates and hindcasts allow users to reproduce the main analyses without refitting the models.
 
 ## Simulation design
 
-The operating model (OM) generates observations for four fleets over 1950–2022. Natural mortality (*M*) is constant across ages and years within each scenario. Beverton–Holt steepness (*h*) is 0.77 in all three OMs.
+The operating model (OM) simulated observations for four fleets from 1950 to 2022. Natural mortality (*M*) was constant across ages and years within each scenario. Steepness (*h*) of the Beverton–Holt stock–recruit relationship was 0.77 throughout.
 
 | Scenario | OM *M* (yr⁻¹) | Position in the grid | Unfished recruitment (*R*₀) |
 | --- | ---: | --- | ---: |
@@ -14,9 +16,9 @@ The operating model (OM) generates observations for four fleets over 1950–2022
 | 2 | 0.22 | Near the lower bound | 28,495 |
 | 3 | 0.38 | Near the upper bound | 28,220 |
 
-Unfished recruitment is in model units. The 100 observation replicates within each scenario share one recruitment history and OM trajectory. The nine candidate estimation models cross *M* ∈ {0.2, 0.3, 0.4} yr⁻¹ with *h* ∈ {0.7, 0.8, 0.9}.
+Unfished recruitment is expressed in model units. Within each scenario, 100 replicate data sets shared the same recruitment history and population trajectory. The nine candidate models combined three values of *M* (0.2, 0.3 and 0.4 yr⁻¹) with three values of *h* (0.7, 0.8 and 0.9).
 
-The **benchmark model (BM)** is fitted separately to each replicate with *M* and *h* fixed at their OM values. It enters only the performance comparison, which evaluates the BM and nine weighted ensembles against the OM trajectory.
+A separate **benchmark model (BM)** used the true values of *M* and *h*. We evaluated the benchmark and all nine weighting schemes against the same OM trajectory.
 
 ## Reproduce the analysis
 
@@ -28,7 +30,7 @@ Rscript --vanilla run_all.R
 
 Alternatively, open `SS3-model-averaging.Rproj` in RStudio and run `source("run_all.R")`, or double-click `run_windows.cmd` on Windows. The guide is also available offline at `docs/index.html`.
 
-The workflow uses packages distributed with R. A test run on Windows with 64-bit R 4.5.2 and four workers took about four minutes. This excludes simulation, SS3 fitting and input extraction. For serial execution in RStudio, set `Sys.setenv(MA_WORKERS = "1")` before sourcing the script.
+The main analysis uses only packages distributed with R and was tested on Windows with R 4.5.2. For serial execution in RStudio, set `Sys.setenv(MA_WORKERS = "1")` before sourcing the script.
 
 ## Weighting schemes
 
@@ -43,7 +45,7 @@ The workflow uses packages distributed with R. A test run on Windows with 64-bit
 | POW-CPUE | MASE of the combined index predictions |
 | POW-AGE | Multinomial log loss of pooled age probabilities conditional on length |
 
-Predictive normalized weighting (PNW) scores candidates individually. Predictive optimized weighting (POW) estimates weights jointly with a quadratic penalty towards equal weights (λ = 0.1). Both POW schemes use BFGS with a maximum of 1,000 iterations. [Equations and worked examples](https://rzw-lab.github.io/SS3-model-averaging/#weights)
+Predictive normalized weighting (PNW) assigns weights from individual model scores. Predictive optimized weighting (POW) minimizes the prediction loss of the ensemble with a quadratic penalty towards equal weights (λ = 0.1). Both POW schemes start from equal weights and use BFGS with a maximum of 1,000 iterations. [Equations and worked examples](https://rzw-lab.github.io/SS3-model-averaging/#weights)
 
 ## Analysis and outputs
 
@@ -61,7 +63,7 @@ The supplied inputs include OM trajectories, BM estimates and intervals, retrosp
 
 Spawning stock biomass (SSB) spans 1950–2023. The annual biomass-based exploitation rate (*F*) spans 1950–2022. Terminal ratios use SSB in 2023 and *F* in 2022 relative to their maximum sustainable yield (MSY) reference points.
 
-The primary analysis uses mixture medians. For each quantity, the ten procedures are ranked by mean absolute relative error, absolute mean relative error and absolute deviation from 80% coverage. The integrated performance rank (IPR) averages these three ranks across four quantities, with average ranks for ties. Higher scores indicate better relative performance (`IPS = 100 × (10 − IPR) / 9`).
+The main analysis uses the median of each weighted mixture as the point estimate and the 10th and 90th percentiles as the bounds of the central 80% interval. For each quantity, we ranked the benchmark and nine weighting schemes by mean absolute relative error, absolute mean relative error and absolute deviation from 80% coverage. Ties received average ranks. The integrated performance rank (IPR) is the mean of the 12 ranks across four quantities. Higher integrated performance scores indicate better relative performance (`IPS = 100 × (10 − IPR) / 9`).
 
 ## Verification
 

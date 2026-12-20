@@ -1,6 +1,6 @@
 # Optional extraction from original SS3 runs
 
-These scripts extract analytical inputs from previously fitted SS3 models. The main analysis uses the supplied inputs and runs independently of this step.
+The repository includes all inputs for the main analysis. Use these scripts only to rebuild the inputs from the original SS3 runs.
 
 ## Requirements
 
